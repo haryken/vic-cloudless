@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -51,16 +52,21 @@ type Config struct {
 	FaceGreetEveryMin *int `json:"face_greet_every_min,omitempty"`
 	// SelfControlResume: after an AI voice self-control action finishes,
 	// send detect "xong hành động" so the AI speaks and the mic reopens.
-	// Off (default) = old behavior: mic stays closed until Hey Vector.
+	// On (new FW default). Off = mic stays closed until Hey Vector.
 	// UI actions (eye color, etc.) never trigger this.
 	SelfControlResume bool `json:"self_control_resume,omitempty"`
 	// TTSGainPct scales every AI voice before the speaker.
 	// 100 = ALSA full (as received); <100 quieter (≈ old Wwise LOW near 25–40);
 	// >100 boosts the voice band.
 	TTSGainPct int `json:"tts_gain_pct,omitempty"`
-	// TTSPlayback: "classic" (default) = current ALSA FIFO + gap keepalive;
-	// "smooth" = ESP-like PCM prefill then continuous write (less stutter).
+	// TTSPlayback: "smooth" (new FW default) = ESP-like prefill;
+	// "classic" = FIFO + gap keepalive.
 	TTSPlayback string `json:"tts_playback,omitempty"`
+	// TTSRXMode: "custom" (new FW default) = TTSRXGain 0–124 during TTS;
+	// "fixed84" = legacy always RX 84. Chat loudness still uses TTSGainPct.
+	TTSRXMode string `json:"tts_rx_mode,omitempty"`
+	// TTSRXGain is the RX Digital Volume while AI talks when TTSRXMode=custom.
+	TTSRXGain int `json:"tts_rx_gain,omitempty"`
 	// GateRMS is the "gate" mode floor. Audio stays on the robot until a
 	// voice stays above this RMS. 0 means the default (800).
 	GateRMS int `json:"gate_rms,omitempty"`
@@ -87,6 +93,11 @@ func defaultConfig() Config {
 		GameGoogleTTSVI:       true,
 		GameGoogleTTSLang:     "vi",
 		IdentityMode:          IdentityViPool,
+		SelfControlResume:     true,
+		TTSPlayback:           TTSPlaybackSmooth,
+		TTSRXMode:             TTSRXModeCustom,
+		TTSRXGain:             ttsRXDefault,
+		TTSGainPct:            ttsGainDefaultPct,
 	}
 }
 
@@ -128,12 +139,30 @@ func LoadConfig() Config {
 	}
 	// Fixed ~6s removed — always end-of-speech.
 	cfg.ListenMode = ListenModeVAD
+	if cfg.TTSPlayback == "" {
+		cfg.TTSPlayback = TTSPlaybackSmooth
+	}
+	if cfg.TTSRXMode == "" {
+		cfg.TTSRXMode = TTSRXModeCustom
+	}
+	if cfg.TTSRXMode == TTSRXModeCustom && cfg.TTSRXGain == 0 {
+		// Missing key keeps 0 after a partial unmarshal onto zero Config in
+		// some paths; treat 0 as default headroom unless explicitly fixed84.
+		if !jsonHasKey(data, "tts_rx_gain") {
+			cfg.TTSRXGain = ttsRXDefault
+		}
+	}
 	globalCfg = cfg
 	SyncListenVADFlag(cfg)
 	SyncOpenMicModeFlag(cfg)
 	setTTSGain(cfg.TTSGainPct)
 	SetTTSPlaybackMode(cfg.TTSPlayback)
+	SetChatTTSRX(cfg.TTSRXMode, cfg.TTSRXGain)
 	return cfg
+}
+
+func jsonHasKey(data []byte, key string) bool {
+	return strings.Contains(string(data), `"`+key+`"`)
 }
 
 // GetConfig returns the last loaded config (or the default if never loaded).
@@ -160,6 +189,9 @@ func SaveConfig(cfg Config) error {
 	globalCfgMu.Unlock()
 	SyncListenVADFlag(cfg)
 	SyncOpenMicModeFlag(cfg)
+	setTTSGain(cfg.TTSGainPct)
+	SetTTSPlaybackMode(cfg.TTSPlayback)
+	SetChatTTSRX(cfg.TTSRXMode, cfg.TTSRXGain)
 	return nil
 }
 

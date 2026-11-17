@@ -451,7 +451,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 				MarkTTSPending()
 				noteTTSActivity()
 				audioProbe.reset()
-				log.Printf("[Xiaozhi][TTS] start (server); tts_gain=%d%%", ttsGainPct.Load())
+				log.Printf("[Xiaozhi][TTS] start (server); tts_gain=%d%% chat_rx=%d", ttsGainPct.Load(), ChatTTSRX())
 			case TTSStateSentenceStart:
 				if ttsMsg.Text != "" {
 					responseText = ttsMsg.Text

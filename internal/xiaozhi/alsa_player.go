@@ -87,11 +87,14 @@ var (
 )
 
 // SetTTSPlaybackMode selects classic (gap keepalive) or smooth (prefill).
-// Empty / unknown → classic. Safe to call from LoadConfig on every turn.
+// Empty / unknown → smooth (new FW default). Safe to call from LoadConfig.
 func SetTTSPlaybackMode(mode string) {
 	m := strings.ToLower(strings.TrimSpace(mode))
-	on := m == TTSPlaybackSmooth || m == "new" || m == "esp"
-	alsaSmoothMode.Store(on)
+	if m == "" || m == TTSPlaybackSmooth || m == "new" || m == "esp" {
+		alsaSmoothMode.Store(true)
+		return
+	}
+	alsaSmoothMode.Store(false)
 }
 
 // TTSPlaybackMode returns the active mode string for UI/status.
@@ -167,10 +170,6 @@ func codecGainReadOK(n int) bool {
 	return false
 }
 
-// chatTtsRxGain: full codec headroom while AI talks. Chat loudness is
-// tts_gain_pct on PCM — independent of system Mute/Low (shared RX DAC).
-const chatTtsRxGain = "84"
-
 // rxGainFromMasterVolumeFile mirrors wired/engine Mute→0 … High→84 mapping.
 // On-robot JSON nests settings under "jdoc".
 func rxGainFromMasterVolumeFile() string {
@@ -226,11 +225,46 @@ func setAllRxDigitalVolume(gain string) {
 }
 
 // alsaOpenChatRX raises shared RX so Xiaozhi TTS can play even when system
-// Mute set RX to 0. Intent/SFX stay gated by master_volume outside TTS.
+// Mute set RX to 0. Ceiling comes from tts_rx.go (fixed84 vs custom 0–124);
+// loudness stays on tts_gain_pct. Intent/SFX use master_volume outside TTS.
+// Re-pin during the pump: engine/wired may async-reset RX to master_volume.
 func alsaOpenChatRX() {
-	setAllRxDigitalVolume(chatTtsRxGain)
+	want := ChatTTSRX()
+	gain := strconv.Itoa(want)
+	setAllRxDigitalVolume(gain)
 	tinymixSet("PRI_MI2S_RX Audio Mixer MultiMedia1", "1")
-	log.Printf("[Xiaozhi][ALSA] chat RX=%s (system volume restored after TTS)", chatTtsRxGain)
+	got := readRxDigitalVolume()
+	log.Printf("[Xiaozhi][ALSA] chat RX want=%d got=%d tts_gain=%d%% (system RX restored after TTS)",
+		want, got, ttsGainPct.Load())
+	if got >= 0 && normalizeRxRead(got) != want {
+		log.Printf("[Xiaozhi][ALSA] chat RX mismatch — re-set %d (read %d)", want, got)
+		setAllRxDigitalVolume(gain)
+	}
+}
+
+// readRxDigitalVolume parses tinymix get for RX1. -1 = unreadable.
+func readRxDigitalVolume() int {
+	raw := tinymixGet("RX1 Digital Volume")
+	if raw == "" {
+		return -1
+	}
+	field := strings.Fields(raw)
+	if len(field) == 0 {
+		return -1
+	}
+	n, err := strconv.Atoi(field[0])
+	if err != nil {
+		return -1
+	}
+	return n
+}
+
+// normalizeRxRead maps the known tinymix get=+256 glitch back to 0–124.
+func normalizeRxRead(n int) int {
+	if n >= 256 && n <= 256+124 {
+		return n - 256
+	}
+	return n
 }
 
 // alsaRestoreSystemRX puts RX back to master_volume after chat finishes.
@@ -403,6 +437,17 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 	primeSilence := make([]byte, alsaKeepalivePrime)
 	ticker := time.NewTicker(alsaKeepaliveEvery)
 	defer ticker.Stop()
+	// Engine/wired may async-reset shared RX to master_volume mid-utterance.
+	const chatRXRepinEvery = time.Second
+	var lastChatRXRepin time.Time
+	repinChatRX := func() {
+		now := time.Now()
+		if !lastChatRXRepin.IsZero() && now.Sub(lastChatRXRepin) < chatRXRepinEvery {
+			return
+		}
+		lastChatRXRepin = now
+		setAllRxDigitalVolume(chatTTSRXString())
+	}
 
 	var lastRealPCM time.Time
 	var gapLogged bool
@@ -519,10 +564,12 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 					return
 				}
 				if len(pcm) > 0 {
+					repinChatRX()
 					appendSoft(pcm)
 				}
 			case <-ticker.C:
 				// Smooth: no gap silence. Pipe + prefill absorb holes.
+				repinChatRX()
 			}
 		}
 	}
@@ -541,6 +588,7 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 			if len(pcm) == 0 {
 				continue
 			}
+			repinChatRX()
 			lastRealPCM = time.Now()
 			gapLogged = false
 			gapPrimed = false
@@ -549,6 +597,7 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 				return
 			}
 		case <-ticker.C:
+			repinChatRX()
 			if len(pcmCh) > 0 || !alsaKeepalive.Load() {
 				continue
 			}
