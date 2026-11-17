@@ -8,10 +8,10 @@ import (
 )
 
 const (
-	// 25% ≈ Plan-B quiet similar to old ExternalAudio at VOLUME_LOW
-	// (ALSA bypasses Wwise master_volume). 100% = current full ALSA loudness.
-	ttsGainMinPct = 25
-	ttsGainMaxPct = 1000
+	// 10%/20% = night-quiet test levels. 100% = full ALSA loudness.
+	// (ALSA bypasses Wwise master_volume.)
+	ttsGainMinPct     = 10
+	ttsGainMaxPct     = 1000
 	ttsGainDefaultPct = 100
 )
 

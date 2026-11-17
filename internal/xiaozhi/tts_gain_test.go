@@ -134,7 +134,7 @@ func TestApplyTTSGainFullPercentIsSource(t *testing.T) {
 }
 
 func TestClampTTSGain(t *testing.T) {
-	cases := map[int]int{0: 100, -5: 100, 20: 25, 30: 30, 50: 50, 100: 100, 160: 160, 300: 300, 400: 400, 1000: 1000, 1500: 1000}
+	cases := map[int]int{0: 100, -5: 100, 5: 10, 10: 10, 20: 20, 30: 30, 50: 50, 100: 100, 160: 160, 300: 300, 400: 400, 1000: 1000, 1500: 1000}
 	for in, want := range cases {
 		if got := clampTTSGain(in); got != want {
 			t.Fatalf("clampTTSGain(%d) = %d, want %d", in, got, want)

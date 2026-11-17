@@ -1,6 +1,7 @@
 package xiaozhi
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -125,23 +126,20 @@ func tinymixGet(control string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// EnsureCodecGainsSane repairs debug leftovers that make Wwise/intent SFX
-// (fireworks, dance, …) ignore Âm lượng hệ thống. Seen on-device: RX3 Digital
-// Volume stuck at 330 while tinymix range is 0–124 — system "Thấp" still screamed.
-// Does not change in-range gains or master_volume; only clamps illegal values
-// back to the stock baseline (84).
+// EnsureCodecGainsSane repairs truly illegal RX Digital Volume only.
+// tinymix/amixer *get* often returns value+256 for gains <84; that is a
+// display glitch (set still wrote the low byte). Treating 256..380 as "bad"
+// and resetting to 84 used to undo Mute/Low on every TTS start.
+// MM1 stays On (mute is RX gain + Wwise GameState, not MM1 Off).
 func EnsureCodecGainsSane() {
-	// Never disable MultiMedia1 for mute — Wwise AkAlsaSink then fails with
-	// Device busy and system SFX stay dead after raising volume. Only repair
-	// illegal RX gains; keep MM1 on.
-	_ = exec.Command("sudo", "-n", "/anki/bin/wireos-speaker-gain", "84").Run()
-	const stock = "84"
+	tinymixSet("PRI_MI2S_RX Audio Mixer MultiMedia1", "1")
+	repair := rxGainFromMasterVolumeFile()
 	for _, ctl := range []string{"RX1 Digital Volume", "RX2 Digital Volume", "RX3 Digital Volume"} {
 		raw := tinymixGet(ctl)
 		if raw == "" {
 			continue
 		}
-		// tinymix get → "84 (range 0->124)"
+		// tinymix get → "84 (range 0->124)" or glitched "308 (range 0->124)"
 		field := strings.Fields(raw)
 		if len(field) == 0 {
 			continue
@@ -150,11 +148,97 @@ func EnsureCodecGainsSane() {
 		if err != nil {
 			continue
 		}
-		if n > 124 || n < 0 {
-			log.Printf("[Xiaozhi][ALSA] codec %s out of range (%q) — reset to %s (Wwise/system SFX)", ctl, raw, stock)
-			tinymixSet(ctl, stock)
+		if codecGainReadOK(n) {
+			continue
+		}
+		log.Printf("[Xiaozhi][ALSA] codec %s illegal (%q) — reset to %s (master_volume)", ctl, raw, repair)
+		tinymixSet(ctl, repair)
+	}
+}
+
+// codecGainReadOK: 0–124 OK; 256–380 is the known get=+256 glitch for 0–124.
+func codecGainReadOK(n int) bool {
+	if n >= 0 && n <= 124 {
+		return true
+	}
+	if n >= 256 && n <= 256+124 {
+		return true
+	}
+	return false
+}
+
+// chatTtsRxGain: full codec headroom while AI talks. Chat loudness is
+// tts_gain_pct on PCM — independent of system Mute/Low (shared RX DAC).
+const chatTtsRxGain = "84"
+
+// rxGainFromMasterVolumeFile mirrors wired/engine Mute→0 … High→84 mapping.
+// On-robot JSON nests settings under "jdoc".
+func rxGainFromMasterVolumeFile() string {
+	const path = "/data/data/com.anki.victor/persistent/jdocs/vic.RobotSettings.json"
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "72"
+	}
+	vol := 3 // MEDIUM fallback
+	if strings.Contains(string(b), `"jdoc"`) {
+		var wrap struct {
+			Jdoc struct {
+				MasterVolume int `json:"master_volume"`
+			} `json:"jdoc"`
+		}
+		if err := json.Unmarshal(b, &wrap); err == nil {
+			vol = wrap.Jdoc.MasterVolume
+		}
+	} else {
+		var flat struct {
+			MasterVolume int `json:"master_volume"`
+		}
+		if err := json.Unmarshal(b, &flat); err == nil {
+			vol = flat.MasterVolume
 		}
 	}
+	return masterVolumeToRx(vol)
+}
+
+func masterVolumeToRx(vol int) string {
+	switch vol {
+	case 0:
+		return "0"
+	case 1:
+		return "52"
+	case 2:
+		return "62"
+	case 3:
+		return "72"
+	case 4:
+		return "78"
+	case 5:
+		return "84"
+	default:
+		return "72"
+	}
+}
+
+func setAllRxDigitalVolume(gain string) {
+	for _, ctl := range []string{"RX1 Digital Volume", "RX2 Digital Volume", "RX3 Digital Volume"} {
+		tinymixSet(ctl, gain)
+	}
+}
+
+// alsaOpenChatRX raises shared RX so Xiaozhi TTS can play even when system
+// Mute set RX to 0. Intent/SFX stay gated by master_volume outside TTS.
+func alsaOpenChatRX() {
+	setAllRxDigitalVolume(chatTtsRxGain)
+	tinymixSet("PRI_MI2S_RX Audio Mixer MultiMedia1", "1")
+	log.Printf("[Xiaozhi][ALSA] chat RX=%s (system volume restored after TTS)", chatTtsRxGain)
+}
+
+// alsaRestoreSystemRX puts RX back to master_volume after chat finishes.
+func alsaRestoreSystemRX() {
+	gain := rxGainFromMasterVolumeFile()
+	setAllRxDigitalVolume(gain)
+	tinymixSet("PRI_MI2S_RX Audio Mixer MultiMedia1", "1")
+	log.Printf("[Xiaozhi][ALSA] restored system RX=%s (from master_volume)", gain)
 }
 
 func ensureMM2Mixer() {
@@ -214,8 +298,10 @@ func AlsaCancel() {
 		return
 	}
 	alsaMu.Lock()
-	defer alsaMu.Unlock()
 	alsaKillLocked()
+	alsaMu.Unlock()
+	// Pump defer also restores; if kill raced before pump started, restore here.
+	alsaRestoreSystemRX()
 }
 
 func alsaStart() error {
@@ -223,18 +309,24 @@ func alsaStart() error {
 	defer alsaMu.Unlock()
 	alsaKillLocked()
 	ensureMM2Mixer()
+	// Shared RX DAC: system Mute sets RX=0 (intents quiet). Open full RX for
+	// this TTS turn; loudness stays on tts_gain_pct. Restored in alsaPump defer.
+	alsaOpenChatRX()
 
 	if err := os.MkdirAll(filepath.Dir(alsaFIFOPath), 0775); err != nil {
+		alsaRestoreSystemRX()
 		return fmt.Errorf("alsa mkdir: %w", err)
 	}
 	_ = os.Remove(alsaFIFOPath)
 	if err := unix.Mkfifo(alsaFIFOPath, 0666); err != nil {
+		alsaRestoreSystemRX()
 		return fmt.Errorf("alsa mkfifo: %w", err)
 	}
 
 	w, err := os.OpenFile(alsaFIFOPath, os.O_RDWR, 0)
 	if err != nil {
 		_ = os.Remove(alsaFIFOPath)
+		alsaRestoreSystemRX()
 		return fmt.Errorf("alsa open fifo: %w", err)
 	}
 
@@ -253,6 +345,7 @@ func alsaStart() error {
 	if err := cmd.Start(); err != nil {
 		_ = w.Close()
 		_ = os.Remove(alsaFIFOPath)
+		alsaRestoreSystemRX()
 		return fmt.Errorf("tinyplay start: %w", err)
 	}
 
@@ -301,6 +394,7 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 		_ = os.Remove(alsaFIFOPath)
 		close(done)
 		log.Println("[Xiaozhi][ALSA] tinyplay finished")
+		alsaRestoreSystemRX()
 		_ = os.Remove(BusyPath)
 		_ = os.Remove("/run/xiaozhi-busy")
 	}()
