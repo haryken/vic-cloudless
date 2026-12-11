@@ -91,7 +91,7 @@ func defaultOpenAIConfig() OpenAIConfig {
 		EdgeVoice:       "en-US-EmmaMultilingualNeural",
 		GeminiTTSModel:  "gemini-2.5-flash-preview-tts",
 		GeminiVoice:     "Kore",
-		GeminiLiveModel: "gemini-3.8-live",
+		GeminiLiveModel: "gemini-4-live",
 		GeminiLiveVoice: "Kore",
 		GrokModel:       "grok-voice-latest",
 		GrokVoice:       "eve",

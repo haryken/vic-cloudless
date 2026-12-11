@@ -143,12 +143,14 @@ func oaiInstructions(ocfg OpenAIConfig, memory []oaiExchange) string {
 
 // oaiSpeaker streams 16 kHz PCM to Vector's speaker for one turn.
 type oaiSpeaker struct {
-	started   bool
-	ended     bool
-	failed    bool
-	capped    bool
-	bytes     int
-	startedAt time.Time
+	started      bool
+	ended        bool
+	failed       bool
+	capped       bool
+	bytes        int
+	startedAt    time.Time
+	prefillBytes int
+	prefillWait  time.Duration
 }
 
 var errSpeakerCapped = errors.New("speaker pcm cap")
@@ -164,7 +166,7 @@ func (s *oaiSpeaker) write(pcm16k []byte) error {
 		return nil
 	}
 	if !s.started {
-		prime, err := ArmStreamWithSilencePrime()
+		prime, err := oaiArmStream(s.prefillBytes, s.prefillWait)
 		if err != nil {
 			s.failed = true
 			return fmt.Errorf("stream start: %w", err)

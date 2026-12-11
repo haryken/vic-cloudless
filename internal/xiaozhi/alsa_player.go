@@ -339,6 +339,19 @@ func AlsaCancel() {
 }
 
 func alsaStart() error {
+	return alsaStartWithOpts(alsaSmoothPrefillBytes, alsaSmoothPrefillWait, alsaSmoothMaxSoftBytes)
+}
+
+func alsaStartWithOpts(prefillBytes int, prefillWait time.Duration, maxSoftBytes int) error {
+	if prefillBytes <= 0 {
+		prefillBytes = alsaSmoothPrefillBytes
+	}
+	if prefillWait <= 0 {
+		prefillWait = alsaSmoothPrefillWait
+	}
+	if maxSoftBytes <= 0 {
+		maxSoftBytes = alsaSmoothMaxSoftBytes
+	}
 	alsaMu.Lock()
 	defer alsaMu.Unlock()
 	alsaKillLocked()
@@ -397,13 +410,13 @@ func alsaStart() error {
 	// Classic + smooth both may pad on long idle; thresholds differ in the pump.
 	alsaKeepalive.Store(true)
 
-	go alsaPump(w, pcmCh, done, cmd, smooth)
+	go alsaPump(w, pcmCh, done, cmd, smooth, prefillBytes, prefillWait, maxSoftBytes)
 
 	if smooth {
 		log.Printf("[Xiaozhi][ALSA] player started (%s, mode=smooth, prefill≈%dms queue≤%dms)",
 			player,
-			alsaSmoothPrefillBytes*1000/(16000*2),
-			alsaSmoothMaxSoftBytes*1000/(16000*2))
+			prefillBytes*1000/(16000*2),
+			maxSoftBytes*1000/(16000*2))
 	} else {
 		log.Printf("[Xiaozhi][ALSA] player started (%s, mode=classic, silence after %v)",
 			player, alsaMinGapBeforePad)
@@ -411,7 +424,7 @@ func alsaStart() error {
 	return nil
 }
 
-func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd, smooth bool) {
+func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd, smooth bool, prefillBytes int, prefillWait time.Duration, maxSoftBytes int) {
 	defer func() {
 		alsaKeepalive.Store(false)
 		_ = w.Close()
@@ -479,10 +492,14 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 		// as the pipe/HW accepts (blocking Write). Prefill once, then no silence
 		// drip — pacing + early PLC were what made the whole sentence crackle.
 		var softMu sync.Mutex
-		soft := make([]byte, 0, alsaSmoothMaxSoftBytes)
+		initCap := maxSoftBytes
+		if initCap > 64*1024 {
+			initCap = 64 * 1024
+		}
+		soft := make([]byte, 0, initCap)
 		softClosed := false
 		softCV := sync.NewCond(&softMu)
-		prefillDeadline := time.Now().Add(alsaSmoothPrefillWait)
+		prefillDeadline := time.Now().Add(prefillWait)
 		writerDone := make(chan struct{})
 
 		go func() {
@@ -496,7 +513,7 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 						return
 					}
 					if !started {
-						ready := len(soft) >= alsaSmoothPrefillBytes ||
+						ready := len(soft) >= prefillBytes ||
 							(len(soft) > 0 && time.Now().After(prefillDeadline)) ||
 							(softClosed && len(soft) > 0)
 						if !ready {
@@ -540,8 +557,8 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 				return
 			}
 			soft = append(soft, pcm...)
-			if len(soft) > alsaSmoothMaxSoftBytes {
-				overflow := len(soft) - alsaSmoothMaxSoftBytes
+			if len(soft) > maxSoftBytes {
+				overflow := len(soft) - maxSoftBytes
 				overflow -= overflow % alsaSmoothPeriodBytes
 				if overflow > 0 {
 					soft = soft[overflow:]

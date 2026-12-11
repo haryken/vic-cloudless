@@ -32,7 +32,9 @@ const (
 	// turn; give a turnComplete that arrives first a moment to be followed.
 	glToolGrace = 4 * time.Second
 	// Mic audio kept from before the gate fired (it lags speech onset).
-	glPreRollBytes = 16000 * 2 * 3 / 2
+	glPreRollBytes = 16000 * 2 * 8 / 10 // ~0.8 s (25,600 bytes)
+	// Local end-of-speech silence window for Gemini Live (shorter than pipeline).
+	glEndOfSpeech = 550 * time.Millisecond
 )
 
 var geminiLiveURL = "wss://" + geminiAPIHost + "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -436,6 +438,9 @@ func (u *glUplink) ErrCh() <-chan error  { return u.c.errCh }
 
 func runGeminiLiveTurn(ctx context.Context, audio <-chan []byte, cfg Config, ocfg OpenAIConfig,
 	afterSTT func(string), detectText string, st *oaiTurnState) error {
+	st.speaker.prefillBytes = oaiGeminiPrefillBytes
+	st.speaker.prefillWait = oaiGeminiPrefillWait
+
 	c, err := glEnsure(ctx, cfg, ocfg)
 	if err != nil {
 		return fmt.Errorf("gemini live %w", err)
@@ -459,7 +464,7 @@ func runGeminiLiveTurn(ctx context.Context, audio <-chan []byte, cfg Config, ocf
 	} else {
 		up := &glUplink{c: c, gate: listenvad.NewSpeechGate()}
 		log.Println("[Gemini][Live] listening (local end-of-speech)")
-		_, err := oaiCapture(ctx, up, audio, plEndOfSpeech)
+		_, err := oaiCapture(ctx, up, audio, glEndOfSpeech)
 		if err != nil {
 			if up.active {
 				// An open activity would answer half an utterance later.
