@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -249,6 +250,12 @@ func ToolDefs(cfg Config) []map[string]interface{} {
 				},
 			},
 			[]string{"color"}),
+		toolDef("self.vector.show_web_qr",
+			"Show the WireOS web configuration QR code (http://<robot-ip>:8080) on Vector's OLED screen. Call when user asks for mã QR / hiện mã QR / xin mã QR / trang cấu hình / mở web cấu hình / show QR code.",
+			nil, nil),
+		toolDef("self.vector.hide_web_qr",
+			"Hide the web configuration QR code on Vector's screen and return to normal eyes. Call when user asks to tắt mã QR / đóng mã QR / ẩn mã QR / hide QR code / close QR.",
+			nil, nil),
 		toolDef("self.chess.get_state",
 			"REQUIRED for international chess / cờ vua ONLY (NOT cờ tướng/xiangqi). Read the live cờ vua game on Vector web UI (tab Cờ vua / :80). ALWAYS call before answering about: cờ vua, international chess, FEN, white/black pieces (Trắng/Đen cờ vua), queen/rook/knight, e2e4 UCI. Do NOT use for cờ tướng. Do NOT guess — fetch this. Returns JSON: fen, turn, status, lastMove, history, board.",
 			nil, nil),
@@ -494,6 +501,24 @@ func ExecuteTool(toolName string, args map[string]interface{}) ToolOutcome {
 		} else {
 			isError = true
 			text = fmt.Sprintf(`{"error":"unknown eye color: %s"}`, color)
+		}
+
+	case "self.vector.show_web_qr":
+		_ = os.MkdirAll("/run/vic-cloud", 0775)
+		if err := os.WriteFile("/run/vic-cloud/web-qr-cmd", []byte("show\n"), 0666); err != nil {
+			isError = true
+			text = fmt.Sprintf(`{"error":%q}`, err.Error())
+		} else {
+			text = `{"status":"ok","action":"show_web_qr"}`
+		}
+
+	case "self.vector.hide_web_qr":
+		_ = os.MkdirAll("/run/vic-cloud", 0775)
+		if err := os.WriteFile("/run/vic-cloud/web-qr-cmd", []byte("hide\n"), 0666); err != nil {
+			isError = true
+			text = fmt.Sprintf(`{"error":%q}`, err.Error())
+		} else {
+			text = `{"status":"ok","action":"hide_web_qr"}`
 		}
 
 	case "self.chess.get_state", "self.xiangqi.get_state",
