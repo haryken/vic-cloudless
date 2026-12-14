@@ -31,6 +31,34 @@ const (
 
 var intentDoneOnce sync.Once
 
+var (
+	armedSelfControlMu     sync.Mutex
+	armedSelfControlIntent string
+)
+
+func rememberArmedSelfControl(intent string) {
+	armedSelfControlMu.Lock()
+	armedSelfControlIntent = strings.TrimSpace(intent)
+	armedSelfControlMu.Unlock()
+}
+
+func currentArmedSelfControl() string {
+	if data, err := os.ReadFile(AISelfControlPendingPath); err == nil {
+		if intent := strings.TrimSpace(string(data)); intent != "" {
+			return intent
+		}
+	}
+	armedSelfControlMu.Lock()
+	defer armedSelfControlMu.Unlock()
+	return armedSelfControlIntent
+}
+
+func clearArmedSelfControl() {
+	armedSelfControlMu.Lock()
+	armedSelfControlIntent = ""
+	armedSelfControlMu.Unlock()
+}
+
 // StartIntentDoneWatcher polls the engine intent-done flag.
 func StartIntentDoneWatcher() {
 	intentDoneOnce.Do(func() {
@@ -60,6 +88,8 @@ func ArmAISelfControlDone(intent string) {
 		log.Println(intentDoneTag, "arm pending:", err)
 		return
 	}
+	rememberArmedSelfControl(intent)
+	noteClockWatch(intent)
 	log.Println(intentDoneTag, "armed for", intent)
 }
 
@@ -67,6 +97,8 @@ func ArmAISelfControlDone(intent string) {
 func DisarmAISelfControlDone() {
 	_ = os.Remove(AISelfControlPendingPath)
 	_ = os.Remove(IntentDonePath)
+	clearClockWatch()
+	clearArmedSelfControl()
 }
 
 func watchIntentDone() {
@@ -80,11 +112,43 @@ func watchIntentDone() {
 		}
 		_ = os.Remove(IntentDonePath)
 		tag := strings.TrimSpace(string(data))
+		// Silence can deactivate while the matched action is still running.
+		// Keep the pending arm so the real action can still finish, and do
+		// not start the follow-up speech over that action.
+		if tag == "silence" {
+			if intent := currentArmedSelfControl(); intent != "" || clockWatchActive() || weatherWaitActive() {
+				if intent == "" {
+					intent = "self_control"
+				}
+				_ = os.WriteFile(AISelfControlPendingPath, []byte(intent), 0644)
+			}
+			log.Printf("%s ignore silence while self-control is still running", intentDoneTag)
+			continue
+		}
+		if clockWatchActive() && tag != "show_clock" {
+			log.Printf("%s clock still running — ignore unrelated done %q", intentDoneTag, tag)
+			_ = os.WriteFile(AISelfControlPendingPath, []byte("intent_clock_time"), 0644)
+			continue
+		}
+		if tag == "show_clock" {
+			clearClockWatch()
+		}
+		if weatherWaitActive() {
+			if tag != "weather_response" {
+				log.Printf("%s weather still running — ignore unrelated done %q", intentDoneTag, tag)
+				_ = os.WriteFile(AISelfControlPendingPath, []byte("intent_weather_extend"), 0644)
+				continue
+			}
+			log.Printf("%s weather animation finished %q", intentDoneTag, tag)
+			notifyWeatherWait()
+			continue
+		}
 		cfg := LoadConfig()
 		if !cfg.Enabled || !cfg.SelfControlResume {
 			log.Printf("%s got done %q — feature off, ignore", intentDoneTag, tag)
 			continue
 		}
+		clearArmedSelfControl()
 		log.Printf("%s engine finished %q — detect %q", intentDoneTag, tag, IntentDoneDetectText)
 		go runWakeDetect(intentDoneTag, IntentDoneDetectText)
 	}
@@ -100,4 +164,6 @@ func expireStaleSelfControlPending() {
 	}
 	log.Println(intentDoneTag, "expire stale pending")
 	_ = os.Remove(AISelfControlPendingPath)
+	clearClockWatch()
+	clearArmedSelfControl()
 }

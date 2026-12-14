@@ -76,6 +76,9 @@ func (strm *Streamer) deliverDeferredSelfControlIfAny() bool {
 	paramsJSON := xiaozhi.EncodeIntentParamsJSON(params)
 	log.Printf("[Xiaozhi][KeepawayFlow] step=deliver_on_new_stream intent=%s", intent)
 	log.Println("[Xiaozhi] delivering deferred self-control intent:", intent)
+	if intent == "intent_clock_time" {
+		xiaozhi.RestoreSystemRXForIntent()
+	}
 	xiaozhi.MaybeEnterBlackjackFromIntent(intent)
 	strm.respOnce.Do(func() {
 		strm.receiver.OnIntent(&cloud.IntentResult{
@@ -158,6 +161,47 @@ func (strm *Streamer) runXiaozhiTurn() {
 
 	turnID := xiaozhi.BeginXiaozhiTurn()
 	xiaozhi.ClearPendingMCPIntent("xiaozhi turn start")
+	xiaozhi.ClearSelfControlSpeechSuppress()
+	deliverGen := xiaozhi.SetSelfControlIntentDeliverer(func(intent string, params map[string]string) bool {
+		paramsJSON := xiaozhi.EncodeIntentParamsJSON(params)
+		log.Println("[Xiaozhi] delivering immediate self-control:", intent)
+		delivered := false
+		strm.respOnce.Do(func() {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     intent,
+				Parameters: paramsJSON,
+			})
+			delivered = true
+		})
+		if !delivered {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     intent,
+				Parameters: paramsJSON,
+			})
+		}
+		return true
+	})
+	defer xiaozhi.ClearSelfControlIntentDeliverer(deliverGen)
+	xiaozhi.SetWeatherIntentDeliverer(func(intent string, params map[string]string) bool {
+		paramsJSON := xiaozhi.EncodeIntentParamsJSON(params)
+		log.Println("[Weather] delivering weather animation:", intent)
+		delivered := false
+		strm.respOnce.Do(func() {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     intent,
+				Parameters: paramsJSON,
+			})
+			delivered = true
+		})
+		if !delivered {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     intent,
+				Parameters: paramsJSON,
+			})
+		}
+		return true
+	})
+	defer xiaozhi.SetWeatherIntentDeliverer(nil)
 
 	// Tell the engine the "cloud" stream is open. Without this, listening times out
 	// in ~5s and plays NoCloud even when Xiaozhi STT/TTS succeeds.
@@ -183,6 +227,9 @@ func (strm *Streamer) runXiaozhiTurn() {
 						return
 					}
 					if intent, params, ok := xiaozhi.TakeMCPIntentForSameStreamDelivery(); ok {
+						if intent == "intent_clock_time" {
+							xiaozhi.RestoreSystemRXForIntent()
+						}
 						paramsJSON := xiaozhi.EncodeIntentParamsJSON(params)
 						xiaozhi.MaybeEnterBlackjackFromIntent(intent)
 						sent := false
@@ -261,6 +308,12 @@ func (strm *Streamer) runXiaozhiTurn() {
 			})
 			return
 		}
+		if handled, resume := xiaozhi.StartWeatherFollowupAfterTurn(); handled {
+			if resume {
+				log.Println("[Weather] turn ended with error; still sending xong hành động")
+			}
+			return
+		}
 		log.Println("[Xiaozhi] turn error:", err)
 		// Stuck listen (cloud open, anim never streamed mic): kick another FakeTrigger.
 		errText := err.Error()
@@ -330,6 +383,21 @@ func (strm *Streamer) runXiaozhiTurn() {
 
 	// self.music.play found a song: its "found X" reply has been spoken, so
 	// close the WSS and play it (no relisten until the song ends).
+	if handled, resume := xiaozhi.StartWeatherFollowupAfterTurn(); handled {
+		strm.respOnce.Do(func() {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     "intent_system_noaudio",
+				Parameters: "{}",
+			})
+		})
+		if resume {
+			log.Println("[Weather] waiting for xong hành động reply before mic reopen")
+		} else {
+			log.Println("[Weather] sau self-control off — mic closed until manual wake")
+		}
+		return
+	}
+
 	if xiaozhi.StartPendingMusic("after TTS") {
 		strm.respOnce.Do(func() {
 			strm.receiver.OnIntent(&cloud.IntentResult{
@@ -370,6 +438,9 @@ func (strm *Streamer) runXiaozhiTurn() {
 		if result.RobotIntent == "intent_play_keepaway" || result.RobotIntent == "intent_play_popawheelie" ||
 			result.RobotIntent == "intent_play_rollcube" || result.RobotIntent == "intent_play_anytrick" {
 			log.Printf("[Xiaozhi][KeepawayFlow] step=after_tts_same_stream intent=%s (no FakeTrigger, mic stays closed)", result.RobotIntent)
+		}
+		if result.RobotIntent == "intent_clock_time" {
+			xiaozhi.RestoreSystemRXForIntent()
 		}
 		log.Println("[Xiaozhi] dispatching self-control intent (no FakeTrigger):", result.RobotIntent)
 		delivered := false

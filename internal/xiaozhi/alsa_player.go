@@ -86,23 +86,17 @@ var (
 	alsaSmoothMode   atomic.Bool
 )
 
-// SetTTSPlaybackMode selects classic (gap keepalive) or smooth (prefill).
-// Empty / unknown → smooth (new FW default). Safe to call from LoadConfig.
+// SetTTSPlaybackMode always uses the new smooth prefill path.
+// The classic FIFO + gap-silence path stays in alsaPump for a later revert,
+// and is not selected by config, flag, or UI.
 func SetTTSPlaybackMode(mode string) {
-	m := strings.ToLower(strings.TrimSpace(mode))
-	if m == "" || m == TTSPlaybackSmooth || m == "new" || m == "esp" {
-		alsaSmoothMode.Store(true)
-		return
-	}
-	alsaSmoothMode.Store(false)
+	_ = mode
+	alsaSmoothMode.Store(true)
 }
 
-// TTSPlaybackMode returns the active mode string for UI/status.
+// TTSPlaybackMode returns the active mode string.
 func TTSPlaybackMode() string {
-	if alsaSmoothMode.Load() {
-		return TTSPlaybackSmooth
-	}
-	return TTSPlaybackClassic
+	return TTSPlaybackSmooth
 }
 
 // UseAlsaPlayback reports whether Xiaozhi TTS should go to ALSA (Plan B).
@@ -267,6 +261,12 @@ func normalizeRxRead(n int) int {
 	return n
 }
 
+// RestoreSystemRXForIntent puts speaker gain back on master_volume before
+// an intent plays system audio.
+func RestoreSystemRXForIntent() {
+	alsaRestoreSystemRX()
+}
+
 // alsaRestoreSystemRX puts RX back to master_volume after chat finishes.
 func alsaRestoreSystemRX() {
 	gain := rxGainFromMasterVolumeFile()
@@ -398,7 +398,9 @@ func alsaStartWithOpts(prefillBytes int, prefillWait time.Duration, maxSoftBytes
 
 	pcmCh := make(chan []byte, alsaQueueCap)
 	done := make(chan struct{})
-	smooth := alsaSmoothMode.Load()
+	// Always take the new smooth path. Classic remains below, unused.
+	alsaSmoothMode.Store(true)
+	smooth := true
 	alsaCmd = cmd
 	alsaWriter = w
 	alsaPCMCh = pcmCh

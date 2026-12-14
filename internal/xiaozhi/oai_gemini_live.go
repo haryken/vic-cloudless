@@ -598,6 +598,9 @@ func glAwaitResponse(ctx context.Context, c *glConn, detect bool, st *oaiTurnSta
 				}); err != nil {
 					return fmt.Errorf("%w: %v", errOAISessionBroken, err)
 				}
+				// Weather animation can outlast the reply timer. Give the model
+				// time to speak after the tool result comes back.
+				resetTimer(45 * time.Second)
 				toolPending = true
 				completed = false
 				continue
@@ -620,7 +623,7 @@ func glAwaitResponse(ctx context.Context, c *glConn, detect bool, st *oaiTurnSta
 						continue
 					}
 					toolPending = false
-					if audioMuted {
+					if audioMuted || SelfControlSpeechSuppressed() {
 						continue
 					}
 					raw, err := base64.StdEncoding.DecodeString(p.InlineData.Data)

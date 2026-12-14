@@ -305,6 +305,11 @@ func runMusicDetect(text string) { runWakeDetect("[Xiaozhi][Music]", text) }
 // runWakeDetect reopens the WSS and sends listen/detect text; the reply TTS
 // plays and the normal continuous relisten opens the mic afterwards.
 func runWakeDetect(tag, text string) {
+	// Self-control completion must stay a short detect phrase.
+	// Xiaozhi drops or times out when listen/detect carries a long sentence.
+	if tag == intentDoneTag || tag == "[Weather]" {
+		text = IntentDoneDetectText
+	}
 	if IsBusy() {
 		log.Printf("%s skip detect %q — a turn is already active", tag, text)
 		return

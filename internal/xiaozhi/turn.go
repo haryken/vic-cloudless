@@ -66,6 +66,16 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		log.Printf("[Xiaozhi] skip detect %q — music playing", detectText)
 		return nil, ErrAborted
 	}
+	// Detect replies, including "xong hành động", must be spoken. The previous
+	// self-control turn may still have descriptive audio suppressed.
+	if detectText != "" {
+		ClearSelfControlSpeechSuppress()
+		// Completion detect stays the short phrase for every AI backend.
+		// Xiaozhi drops or times out when listen/detect carries a long sentence.
+		if strings.HasPrefix(strings.TrimSpace(detectText), IntentDoneDetectText) {
+			detectText = IntentDoneDetectText
+		}
+	}
 	if IsDirectAPIBackend(cfg.Backend) {
 		return runOpenAITurn(audioStream, cfg, afterSTT, ExpandSilencePromptDetect(detectText))
 	}
@@ -572,6 +582,13 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 			}
 			pcm16k := Downsample24kTo16k(pcm24k)
 			audioProbe.noteDownsample(pcm16k)
+			if SelfControlSpeechSuppressed() {
+				audioFrames++
+				audioOpusBytes += len(opusFrame)
+				lastAudioAt = time.Now()
+				noteTTSActivity()
+				continue
+			}
 			if !doStream {
 				audioFrames++
 				audioOpusBytes += len(opusFrame)

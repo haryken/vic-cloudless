@@ -159,6 +159,9 @@ var errSpeakerCapped = errors.New("speaker pcm cap")
 const oaiSoftCapPCMBytes = 250 * 16000 * 2
 
 func (s *oaiSpeaker) write(pcm16k []byte) error {
+	if SelfControlSpeechSuppressed() {
+		return nil
+	}
 	if s.failed || s.ended {
 		return fmt.Errorf("speaker closed")
 	}
@@ -318,6 +321,9 @@ func runOpenAITurn(audioStream <-chan []byte, cfg Config, afterSTT func(stt stri
 
 	if detectText == "" {
 		StopMusic("new listen")
+	} else {
+		// "xong hành động" and other detect replies are spoken after the action.
+		ClearSelfControlSpeechSuppress()
 	}
 	turnGen := BindTurn(turnCancel)
 	oaiBeginTurn()

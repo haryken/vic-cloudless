@@ -38,10 +38,10 @@ type rtEvent struct {
 }
 
 type rtConn struct {
-	ws     *websocket.Conn
-	beta   bool
-	tag    string
-	sig    string
+	ws   *websocket.Conn
+	beta bool
+	tag  string
+	sig  string
 	// inRate is the PCM sample rate expected by input_audio_buffer.append
 	// (24000 for OpenAI/Grok, 16000 for Qwen).
 	inRate int
@@ -559,7 +559,7 @@ func rtAwaitResponse(ctx context.Context, c *rtConn, detect bool, st *oaiTurnSta
 			case "response.created":
 				responding = true
 			case "response.output_audio.delta", "response.audio.delta":
-				if audioMuted {
+				if audioMuted || SelfControlSpeechSuppressed() {
 					continue
 				}
 				raw, ok := rtAudioDelta(ev.Raw)

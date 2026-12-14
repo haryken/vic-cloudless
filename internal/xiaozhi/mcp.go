@@ -305,6 +305,12 @@ func ToolDefs(cfg Config) []map[string]interface{} {
 	if courseToolsEnabled(cfg) {
 		tools = append(tools, courseToolDefs()...)
 	}
+	if weatherSelfControlEnabled() {
+		tools = append(tools, weatherToolDef())
+	}
+	if clockSelfControlEnabled() {
+		tools = append(tools, clockToolDef())
+	}
 	return tools
 }
 
@@ -340,6 +346,13 @@ func (h *MCPHandler) HandleToolCall(msg ServerMessage) (string, error) {
 	}
 
 	out := ExecuteTool(toolName, args)
+	if toolName == "self.vector.weather" && out.Intent != "" && !out.IsError {
+		if playWeatherIntentAndWait(out.Intent, out.Params) {
+			out.Intent = ""
+			out.Params = nil
+			out.Text = PrepareWeatherToolResult(out.Text)
+		}
+	}
 	result := map[string]interface{}{
 		"content": []map[string]interface{}{
 			{"type": "text", "text": out.Text},
@@ -565,13 +578,27 @@ func ExecuteTool(toolName string, args map[string]interface{}) ToolOutcome {
 			log.Println("[Xiaozhi] MCP", toolName, "OK")
 		}
 
+	case "self.vector.weather":
+		text, intent, params, isError = handleWeatherTool(args)
+		if isError {
+			intent = ""
+			params = nil
+		}
+
+	case "self.vector.what_time":
+		text, intent, params, isError = handleClockTool()
+
 	case "self.vector.action":
 		action, _ := args["action"].(string)
 		action = strings.TrimSpace(strings.ToLower(action))
 		if a, ok := lookupVectorAction(action); ok {
-			intent = a.Intent
-			params = a.Params
-			text = fmt.Sprintf(`{"status":"ok","action":%q,"intent":%q}`, a.ID, a.Intent)
+			if a.ID == "what_time" {
+				text, intent, params, isError = handleClockTool()
+			} else {
+				intent = a.Intent
+				params = a.Params
+				text = fmt.Sprintf(`{"status":"ok","action":%q,"intent":%q}`, a.ID, a.Intent)
+			}
 		} else {
 			isError = true
 			text = fmt.Sprintf(`{"error":"unknown action: %s"}`, action)

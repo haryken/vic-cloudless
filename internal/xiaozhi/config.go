@@ -55,6 +55,10 @@ type Config struct {
 	// On (new FW default). Off = mic stays closed until Hey Vector.
 	// UI actions (eye color, etc.) never trigger this.
 	SelfControlResume bool `json:"self_control_resume,omitempty"`
+	// SelfControlImmediate: when a voice self-control matches, run the action
+	// immediately and skip the spoken description. Off keeps the old flow:
+	// speak first, then act.
+	SelfControlImmediate bool `json:"self_control_immediate,omitempty"`
 	// TTSGainPct scales every AI voice before the speaker.
 	// 100 = ALSA full (as received); <100 quieter (≈ old Wwise LOW near 25–40);
 	// >100 boosts the voice band.
@@ -139,9 +143,8 @@ func LoadConfig() Config {
 	}
 	// Fixed ~6s removed — always end-of-speech.
 	cfg.ListenMode = ListenModeVAD
-	if cfg.TTSPlayback == "" {
-		cfg.TTSPlayback = TTSPlaybackSmooth
-	}
+	// Playback always uses the new smooth path. The saved field is ignored.
+	cfg.TTSPlayback = TTSPlaybackSmooth
 	if cfg.TTSRXMode == "" {
 		cfg.TTSRXMode = TTSRXModeCustom
 	}
