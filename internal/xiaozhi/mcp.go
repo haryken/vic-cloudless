@@ -366,6 +366,9 @@ func (h *MCPHandler) HandleToolCall(msg ServerMessage) (string, error) {
 	if err := h.sendResult(msg.ID, result); err != nil {
 		return "", err
 	}
+	if toolName == "self.vector.weather" {
+		noteWeatherToolResultSent()
+	}
 	if out.Intent != "" && !out.IsError {
 		h.setPending(out.Intent, out.Params)
 		return out.Intent, nil

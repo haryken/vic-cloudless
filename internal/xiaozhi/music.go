@@ -309,6 +309,10 @@ func runWakeDetect(tag, text string) {
 	// Xiaozhi drops or times out when listen/detect carries a long sentence.
 	if tag == intentDoneTag || tag == "[Weather]" {
 		text = IntentDoneDetectText
+		deadline := time.Now().Add(12 * time.Second)
+		for IsBusy() && time.Now().Before(deadline) {
+			time.Sleep(100 * time.Millisecond)
+		}
 	}
 	if IsBusy() {
 		log.Printf("%s skip detect %q — a turn is already active", tag, text)

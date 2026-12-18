@@ -603,6 +603,13 @@ func glAwaitResponse(ctx context.Context, c *glConn, detect bool, st *oaiTurnSta
 				resetTimer(45 * time.Second)
 				toolPending = true
 				completed = false
+				if selfControlTurnShouldEnd() {
+					noteWeatherToolResultSent()
+					clearSelfControlEndTurn()
+					log.Println("[Xiaozhi] ending suppressed self-control turn so completion is not delayed")
+					c.close()
+					return finish()
+				}
 				continue
 			}
 

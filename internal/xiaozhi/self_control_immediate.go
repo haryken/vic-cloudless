@@ -11,10 +11,11 @@ import (
 type SelfControlIntentDeliverer func(intent string, params map[string]string) bool
 
 var (
-	selfControlDeliverMu      sync.Mutex
-	selfControlDeliver        SelfControlIntentDeliverer
-	selfControlDeliverGen     uint64
-	suppressSelfControlSpeech atomic.Bool
+	selfControlDeliverMu         sync.Mutex
+	selfControlDeliver           SelfControlIntentDeliverer
+	selfControlDeliverGen        uint64
+	suppressSelfControlSpeech    atomic.Bool
+	suppressedSelfControlEndTurn atomic.Bool
 )
 
 func SetSelfControlIntentDeliverer(fn SelfControlIntentDeliverer) uint64 {
@@ -82,4 +83,38 @@ func maybeStartSelfControlNow(intent string, params map[string]string) {
 		MaybeEnterBlackjackFromIntent(intent)
 	}
 	log.Println("[Xiaozhi] immediate self-control started without descriptive audio:", intent)
+	noteImmediateSelfControlStarted()
+}
+
+// noteImmediateSelfControlStarted asks the current turn to stop waiting for
+// the suppressed confirmation audio. The intent keeps running.
+func noteImmediateSelfControlStarted() {
+	if !LoadConfig().SelfControlImmediate || !suppressSelfControlSpeech.Load() {
+		return
+	}
+	suppressedSelfControlEndTurn.Store(true)
+	log.Println("[Xiaozhi] immediate self-control queued; ending suppressed confirmation turn")
+}
+
+func selfControlTurnShouldEnd() bool {
+	if weatherFollowupShouldEndTurn() {
+		return true
+	}
+	return suppressedSelfControlEndTurn.Load() && SelfControlSpeechSuppressed()
+}
+
+func takeSelfControlEndTurn() bool {
+	if takeWeatherEndTurn() {
+		return true
+	}
+	if !suppressedSelfControlEndTurn.Load() {
+		return false
+	}
+	suppressedSelfControlEndTurn.Store(false)
+	return SelfControlSpeechSuppressed()
+}
+
+func clearSelfControlEndTurn() {
+	clearWeatherEndTurn()
+	suppressedSelfControlEndTurn.Store(false)
 }

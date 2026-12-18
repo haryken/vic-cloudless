@@ -134,12 +134,22 @@ func runPipelineTurn(ctx context.Context, audio <-chan []byte, cfg Config, ocfg 
 		if len(calls) == 0 {
 			break
 		}
+		weatherDone := false
 		for _, call := range calls {
 			r := runOAITool(call.Function.Name, call.Function.Arguments)
 			if r.End {
 				st.end = true
 			}
 			msgs = append(msgs, chatMsg{Role: "tool", ToolCallID: call.ID, Content: r.Output})
+			if selfControlTurnShouldEnd() {
+				weatherDone = true
+			}
+		}
+		if weatherDone {
+			noteWeatherToolResultSent()
+			clearSelfControlEndTurn()
+			log.Println("[Xiaozhi] ending suppressed self-control turn so completion is not delayed")
+			break
 		}
 		if st.end && strings.TrimSpace(content) != "" {
 			break

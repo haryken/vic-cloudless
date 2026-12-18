@@ -5,10 +5,15 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/digital-dream-labs/vector-cloud/internal/log"
 )
+
+// weatherEndTurn asks the current weather turn to stop once the tool result
+// has been sent. The suppressed weather sentences must not delay "xong hành động".
+var weatherEndTurn atomic.Bool
 
 type weatherFollowup struct {
 	active  bool
@@ -42,7 +47,39 @@ func takeWeatherFollowup() weatherFollowup {
 	defer weatherFollowMu.Unlock()
 	follow := weatherFollow
 	weatherFollow = weatherFollowup{}
+	weatherEndTurn.Store(false)
 	return follow
+}
+
+func weatherFollowupShouldEndTurn() bool {
+	weatherFollowMu.Lock()
+	defer weatherFollowMu.Unlock()
+	return weatherFollow.active && weatherFollow.resume
+}
+
+// noteWeatherToolResultSent lets the weather turn end after the tool result
+// is already with the AI. Resume off keeps the current finish behavior.
+func noteWeatherToolResultSent() {
+	if weatherFollowupShouldEndTurn() {
+		weatherEndTurn.Store(true)
+		log.Println("[Weather] tool result sent; ending suppressed weather turn")
+	}
+}
+
+func takeWeatherEndTurn() bool {
+	if !weatherEndTurn.Load() {
+		return false
+	}
+	if !SelfControlSpeechSuppressed() || !weatherFollowupShouldEndTurn() {
+		weatherEndTurn.Store(false)
+		return false
+	}
+	weatherEndTurn.Store(false)
+	return true
+}
+
+func clearWeatherEndTurn() {
+	weatherEndTurn.Store(false)
 }
 
 // PrepareWeatherToolResult records how this weather action should finish.

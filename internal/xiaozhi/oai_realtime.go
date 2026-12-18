@@ -614,6 +614,14 @@ func rtAwaitResponse(ctx context.Context, c *rtConn, detect bool, st *oaiTurnSta
 				if !r.End || !st.speaker.started {
 					followUp = true
 				}
+				if selfControlTurnShouldEnd() {
+					noteWeatherToolResultSent()
+					clearSelfControlEndTurn()
+					log.Println("[Xiaozhi] ending suppressed self-control turn so completion is not delayed")
+					_ = c.send(map[string]interface{}{"type": "response.cancel"})
+					c.close()
+					return nil
+				}
 			case "response.done":
 				responding = false
 				var d struct {

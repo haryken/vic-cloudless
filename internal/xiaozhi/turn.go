@@ -315,6 +315,9 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 	ttsAbsoluteDeadline := time.After(ttsAbsoluteMax)
 	idleTicker := time.NewTicker(1 * time.Second)
 	defer idleTicker.Stop()
+	clearSelfControlEndTurn()
+	weatherEndTicker := time.NewTicker(100 * time.Millisecond)
+	defer weatherEndTicker.Stop()
 	ttsPhaseStart := time.Now()
 	var firstAudioAt time.Time
 	lastAudioAt := time.Time{}
@@ -737,6 +740,18 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 			// Server drop alone is enough; EndConversation is set when SessionAlive
 			// is false after FinishTurn closes the WSS — no STT keyword matching.
 			endStreamFlush()
+
+		case <-weatherEndTicker.C:
+			if takeSelfControlEndTurn() {
+				if intent, params, ok := PeekMCPIntentQueued(); ok {
+					pendingRobotIntent = intent
+					pendingRobotParams = params
+				}
+				log.Println("[Xiaozhi] ending suppressed self-control turn so completion is not delayed")
+				abortServerTTS("self_control_followup")
+				ttsStopped = true
+				endStreamFlush()
+			}
 
 		case <-idleTicker.C:
 			// Sync tools/call that the MCP pump queued while we were streaming TTS.
