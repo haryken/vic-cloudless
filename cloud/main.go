@@ -271,6 +271,7 @@ func xzcloudinit() xiaozhi.Config {
 		}
 	}
 	initChessSpeak()
+	initDodgeGunHooks()
 	xiaozhi.StartChessAnnounceWatcher()
 	if !xiaozhi.IsDirectAPIBackend(cfg.Backend) && cfg.DeviceID != "" && cfg.ClientID != "" {
 		go func() {

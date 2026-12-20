@@ -150,6 +150,17 @@ func StreamStart() error {
 	return raiseStreamFlag()
 }
 
+// StreamStartSystemSFX starts ALSA for a decoded intent clip.
+func StreamStartSystemSFX() error {
+	if !UseAlsaPlayback() {
+		return StreamStart()
+	}
+	clearStreamFlags()
+	ClearCancelFlags()
+	DisarmRelistenPending()
+	return alsaStartSystemSFX()
+}
+
 // ErrPCMHardCap is returned when the on-disk PCM window would exceed pcmHardCapBytes.
 var ErrPCMHardCap = fmt.Errorf("pcm hard cap reached")
 
@@ -308,9 +319,12 @@ func StreamAppendSuspended() bool {
 // StreamAppend appends decoded 16kHz s16le PCM and maintains a sliding tmpfs window.
 // Plan B (ALSA): writes directly to tinyplay FIFO — ALSA provides backpressure.
 func StreamAppend(pcm []byte) (fileSize int64, err error) {
-	pcm = applyTTSGain(pcm)
-	if p := curTTSProbe.Load(); p != nil {
-		p.noteGain(pcm)
+	// Intent clips are system audio. tts_gain_pct is only for AI speech.
+	if !alsaSystemPlayback.Load() {
+		pcm = applyTTSGain(pcm)
+		if p := curTTSProbe.Load(); p != nil {
+			p.noteGain(pcm)
+		}
 	}
 	if UseAlsaPlayback() {
 		if len(pcm) == 0 {
@@ -500,6 +514,16 @@ func StreamEnd() error {
 	return nil
 }
 
+// StreamEndOwned closes playback only if this caller still owns the speaker.
+// gen 0 means the caller never started ALSA.
+func StreamEndOwned(gen uint64) error {
+	if UseAlsaPlayback() && gen != 0 && AlsaGeneration() != gen {
+		log.Printf("[Xiaozhi][ALSA] skip StreamEnd — speaker gen %d, caller %d", AlsaGeneration(), gen)
+		return nil
+	}
+	return StreamEnd()
+}
+
 // ArmRelistenAfterPlay asks anim to FakeTriggerWord after ExternalAudio completes.
 func ArmRelistenAfterPlay() error {
 	return os.WriteFile(RelistenPendingPath, []byte("1"), 0644)
@@ -580,6 +604,10 @@ func ReopenMicAfterChat(reason string) {
 	if InBlackjackGameMode() {
 		return
 	}
+	if HandsUpRoundActive() || DodgeGunBusy() {
+		log.Println("[Xiaozhi][Mic] skip reopen — hands-up/dodge-gun busy:", reason)
+		return
+	}
 	if OpenMic() {
 		if err := ArmOpenMic(); err != nil {
 			log.Println("[Xiaozhi] open-mic arm:", reason, err)
@@ -614,6 +642,10 @@ func ReopenMicAfterChat(reason string) {
 // TriggerRelisten writes the relisten flag for continuous conversation.
 func TriggerRelisten() error {
 	if InBlackjackGameMode() {
+		return nil
+	}
+	if HandsUpRoundActive() || DodgeGunBusy() {
+		log.Println("[Xiaozhi][Mic] skip TriggerRelisten — hands-up/dodge-gun busy")
 		return nil
 	}
 	DisarmRelistenPending()

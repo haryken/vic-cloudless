@@ -16,6 +16,7 @@ var (
 	selfControlDeliverGen        uint64
 	suppressSelfControlSpeech    atomic.Bool
 	suppressedSelfControlEndTurn atomic.Bool
+	mcpToolCalls                 atomic.Int32
 )
 
 func SetSelfControlIntentDeliverer(fn SelfControlIntentDeliverer) uint64 {
@@ -52,6 +53,43 @@ func ClearSelfControlSpeechSuppress() {
 	suppressSelfControlSpeech.Store(false)
 }
 
+// beginMCPToolCall marks a tools/call that may still turn into an engine action.
+// Audio that arrives while that call is open is held only until the call returns.
+func beginMCPToolCall() {
+	mcpToolCalls.Add(1)
+}
+
+func endMCPToolCall() {
+	for {
+		n := mcpToolCalls.Load()
+		if n <= 0 {
+			return
+		}
+		if mcpToolCalls.CompareAndSwap(n, n-1) {
+			return
+		}
+	}
+}
+
+func mcpToolCallInFlight() bool {
+	return mcpToolCalls.Load() > 0
+}
+
+// HoldImmediateConfirmation holds AI speech only while an immediate turn is
+// waiting on a tool call that might be an action. Chat with no tool, and
+// info tools that already returned, play as soon as audio arrives.
+// Xiaozhi can still send a little TTS before tools/call starts; that prefix
+// plays, and a matched action then cancels the speaker.
+func HoldImmediateConfirmation(detectText string) bool {
+	if detectText != "" || !LoadConfig().SelfControlImmediate {
+		return false
+	}
+	if SelfControlSpeechSuppressed() {
+		return false
+	}
+	return mcpToolCallInFlight()
+}
+
 func markSelfControlDelivered(intent string) {
 	earlyMu.Lock()
 	earlyDeliveredIntent = intent
@@ -63,16 +101,20 @@ func maybeStartSelfControlNow(intent string, params map[string]string) {
 	if intent == "" || !LoadConfig().SelfControlImmediate {
 		return
 	}
-	suppressSelfControlSpeech.Store(true)
-	AlsaCancel()
-	if intent == "intent_clock_time" {
-		alsaRestoreSystemRX()
-	}
+	// Detect replies such as "xong hành động" have no listen stream. The model
+	// may still call self.vector.stop. Cancelling here cuts that sentence and
+	// the mic reopens because playback looks idle.
 	deliver := currentSelfControlDeliverer()
 	if deliver == nil {
 		log.Println("[Xiaozhi] immediate self-control has no stream yet:", intent)
 		return
 	}
+	suppressSelfControlSpeech.Store(true)
+	AlsaCancel()
+	if intent == "intent_clock_time" {
+		alsaRestoreSystemRX()
+	}
+	MaybePlayHandsUpSFX(intent)
 	if !deliver(intent, params) {
 		log.Println("[Xiaozhi] immediate self-control delivery failed:", intent)
 		return

@@ -107,6 +107,8 @@ func runOAITool(oaiName, argsJSON string) oaiToolResult {
 		}
 	}
 	log.Printf("[OpenAI] tool call %s %s", name, truncate(argsJSON, 160))
+	beginMCPToolCall()
+	defer endMCPToolCall()
 	out := ExecuteTool(name, args)
 	if name == "self.vector.weather" && out.Intent != "" && !out.IsError {
 		if playWeatherIntentAndWait(out.Intent, out.Params) {

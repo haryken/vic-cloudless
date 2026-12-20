@@ -87,6 +87,8 @@ func (strm *Streamer) deliverDeferredSelfControlIfAny() bool {
 		})
 	})
 	xiaozhi.ArmAISelfControlDone(intent)
+	xiaozhi.MaybePlayHandsUpSFX(intent)
+	xiaozhi.StopEngineMic()
 	log.Printf("[Xiaozhi][KeepawayFlow] step=intent_sent_to_engine intent=%s (mic stays closed)", intent)
 	log.Println("[Xiaozhi] self-control done — mic closed until manual wake; session:", xiaozhi.ActiveSessionID())
 	return true
@@ -132,6 +134,7 @@ func (strm *Streamer) runLocalVoskTurn() {
 		if text != "" {
 			intent, iParam, _ := vtr.ProcessTextAll(text, vtr.IntentList)
 			log.Println("[Vosk] matched:", intent, "text:", text)
+			xiaozhi.MaybePlayHandsUpSFX(intent)
 			if xiaozhi.InBlackjackGameMode() {
 				xiaozhi.NoteBlackjackVoskActivity("vosk matched " + intent)
 			}
@@ -158,6 +161,22 @@ func (strm *Streamer) runLocalVoskTurn() {
 func (strm *Streamer) runXiaozhiTurn() {
 	cfg := xiaozhi.GetConfig()
 	log.Println("[Xiaozhi][Mic] turn start; tts:", cfg.TTSMode)
+
+	// Hands-up / dodge-gun: same as other action intents — mic stays closed
+	// until the completion flag. Bang is detected in vic-anim, not Xiaozhi listen.
+	if xiaozhi.HandsUpRoundActive() || xiaozhi.DodgeGunBusy() {
+		log.Println("[Xiaozhi][Mic] hands-up round — refuse listen, keep mic closed")
+		xiaozhi.StopEngineMic()
+		for range strm.audioStream {
+		}
+		strm.respOnce.Do(func() {
+			strm.receiver.OnIntent(&cloud.IntentResult{
+				Intent:     "intent_system_noaudio",
+				Parameters: "{}",
+			})
+		})
+		return
+	}
 
 	turnID := xiaozhi.BeginXiaozhiTurn()
 	xiaozhi.ClearPendingMCPIntent("xiaozhi turn start")
@@ -242,6 +261,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 						})
 						if sent {
 							xiaozhi.ArmAISelfControlDone(intent)
+							xiaozhi.MaybePlayHandsUpSFX(intent)
 							log.Println("[Xiaozhi] MCP intent delivered on same listen (no FakeTrigger):", intent)
 							return
 						}
@@ -273,6 +293,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 					Parameters: "{}",
 				})
 			})
+			xiaozhi.StopEngineMic()
 			log.Println("[Xiaozhi][Mic] silence prompt — nudging user to keep talking")
 			xiaozhi.RunSilencePrompt()
 			return
@@ -291,6 +312,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 			} else {
 				log.Println("[Xiaozhi][VAD] nobody spoke — mic closed until Hey Vector / button")
 			}
+			xiaozhi.StopEngineMic()
 			strm.respOnce.Do(func() {
 				strm.receiver.OnIntent(&cloud.IntentResult{
 					Intent:     "intent_system_noaudio",
@@ -300,6 +322,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 			return
 		}
 		if xiaozhi.StartPendingMusic("after turn error: " + err.Error()) {
+			xiaozhi.StopEngineMic()
 			strm.respOnce.Do(func() {
 				strm.receiver.OnIntent(&cloud.IntentResult{
 					Intent:     "intent_system_noaudio",
@@ -353,6 +376,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 				log.Println("[Xiaozhi] silence after listen — mic closed until Hey Vector / button")
 			}
 		}
+		xiaozhi.StopEngineMic()
 		strm.respOnce.Do(func() {
 			strm.receiver.OnError(cloud.ErrorType_Server, err)
 		})
@@ -393,12 +417,14 @@ func (strm *Streamer) runXiaozhiTurn() {
 		if resume {
 			log.Println("[Weather] waiting for xong hành động reply before mic reopen")
 		} else {
+			xiaozhi.StopEngineMic()
 			log.Println("[Weather] sau self-control off — mic closed until manual wake")
 		}
 		return
 	}
 
 	if xiaozhi.StartPendingMusic("after TTS") {
+		xiaozhi.StopEngineMic()
 		strm.respOnce.Do(func() {
 			strm.receiver.OnIntent(&cloud.IntentResult{
 				Intent:     "intent_system_noaudio",
@@ -416,6 +442,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 				xiaozhi.PrepareBlackjackSTT("after TTS, already delivered")
 			}
 			xiaozhi.ClearPendingMCPIntent("after TTS, already delivered")
+			xiaozhi.StopEngineMic()
 			log.Println("[Xiaozhi] self-control already delivered on same listen — no FakeTrigger; mic closed until manual wake:", result.RobotIntent)
 			return
 		}
@@ -460,6 +487,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 			})
 		}
 		xiaozhi.ArmAISelfControlDone(result.RobotIntent)
+		xiaozhi.MaybePlayHandsUpSFX(result.RobotIntent)
 		if result.RobotIntent == "intent_play_blackjack" {
 			xiaozhi.PrepareBlackjackSTT("after TTS dispatch")
 		}
@@ -468,6 +496,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 			result.RobotIntent == "intent_play_rollcube" || result.RobotIntent == "intent_play_anytrick" {
 			log.Printf("[Xiaozhi][KeepawayFlow] step=intent_sent_to_engine intent=%s (mic closed, no FakeTrigger)", result.RobotIntent)
 		}
+		xiaozhi.StopEngineMic()
 		log.Println("[Xiaozhi] self-control dispatched — mic closed until manual wake; session:", xiaozhi.ActiveSessionID())
 		return
 	}
@@ -476,6 +505,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 	// RobotIntent — never continuous-relisten over an already-dispatched self-control.
 	if intent, _, ok := xiaozhi.PeekMCPIntentQueued(); ok && xiaozhi.MCPAlreadyDeliveredOnSameStream(intent) {
 		xiaozhi.ClearPendingMCPIntent("after TTS, delivered but RobotIntent empty")
+		xiaozhi.StopEngineMic()
 		log.Println("[Xiaozhi] self-control already delivered (RobotIntent race) — mic closed until manual wake:", intent)
 		return
 	}
@@ -486,6 +516,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 		if result.EndConversation || !xiaozhi.SessionAlive() {
 			xiaozhi.DisarmRelistenPending()
 			xiaozhi.DisarmAmbient()
+			xiaozhi.StopEngineMic()
 			log.Println("[Xiaozhi] WSS closed — mic closed until Hey Vector / button (no auto-relisten)")
 			xiaozhi.ClearPendingMCPIntent("wss closed")
 			log.Println("[Xiaozhi][TTS] turn done; session:", xiaozhi.ActiveSessionID())
@@ -503,11 +534,14 @@ func (strm *Streamer) runXiaozhiTurn() {
 			if !xiaozhi.SessionAlive() {
 				xiaozhi.DisarmRelistenPending()
 				xiaozhi.DisarmAmbient()
+				xiaozhi.StopEngineMic()
 				log.Println("[Xiaozhi] WSS closed during playback wait — skip relisten")
 				xiaozhi.ClearPendingMCPIntent("wss closed after playback")
 				return
 			}
 			xiaozhi.ReopenMicAfterChat("after playback")
+		} else {
+			xiaozhi.StopEngineMic()
 		}
 		xiaozhi.ClearPendingMCPIntent("chat TTS done")
 		log.Println("[Xiaozhi][TTS] turn done; session:", xiaozhi.ActiveSessionID())
@@ -549,9 +583,12 @@ func (strm *Streamer) runXiaozhiTurn() {
 				if result.EndConversation || !xiaozhi.SessionAlive() {
 					xiaozhi.DisarmRelistenPending()
 					xiaozhi.DisarmAmbient()
+					xiaozhi.StopEngineMic()
 					log.Println("[Xiaozhi] WSS closed after one-shot — no relisten")
 				} else if (xiaozhi.ContinuousMode() || xiaozhi.StandHoldMode() || xiaozhi.AmbientHold() || xiaozhi.OpenMic()) && !xiaozhi.InBlackjackGameMode() {
 					xiaozhi.ReopenMicAfterChat("after one-shot")
+				} else {
+					xiaozhi.StopEngineMic()
 				}
 			}
 		}

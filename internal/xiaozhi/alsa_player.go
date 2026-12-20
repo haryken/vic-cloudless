@@ -1,8 +1,10 @@
 package xiaozhi
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,8 +66,13 @@ const (
 	// write as fast as the pipe accepts. No gap-silence drip (that also rè).
 	alsaSmoothPrefillBytes = 30720 // ~960ms = ESP MAX_PLAYBACK_TASKS_IN_QUEUE×60ms
 	alsaSmoothMaxSoftBytes = 48000 // ~1.5s cap
-	alsaSmoothPeriodBytes  = 2048  // one ALSA period (matches xiaozhi-play)
-	alsaSmoothPrefillWait  = 3 * time.Second
+	// One-shot intent clips are fully decoded before playback. The TTS cap
+	// drops the front and leaves only the tail, which is the wrong sound.
+	alsaSystemSFXMaxSoftBytes = 16 * 32000 // 16s @ 16kHz s16le mono
+	// Whole clip is already in memory, so SFX does not need the TTS 960ms prefill.
+	alsaSystemSFXPrefillBytes = 6400 // 200ms
+	alsaSmoothPeriodBytes     = 2048       // one ALSA period (matches xiaozhi-play)
+	alsaSmoothPrefillWait     = 3 * time.Second
 
 	TTSPlaybackClassic = "classic"
 	TTSPlaybackSmooth  = "smooth"
@@ -82,9 +89,17 @@ var (
 	alsaPendingBytes int64 // PCM enqueued but not yet written to FIFO
 	alsaReady        atomic.Bool
 	mixerReady       atomic.Bool
-	alsaKeepalive    atomic.Bool
-	alsaSmoothMode   atomic.Bool
+	alsaKeepalive      atomic.Bool
+	alsaSmoothMode     atomic.Bool
+	alsaSystemPlayback atomic.Bool
+	alsaPlaybackGen    atomic.Uint64
 )
+
+// AlsaGeneration is the current speaker generation. A finished TTS turn must
+// not close a newer intent clip that already took the speaker.
+func AlsaGeneration() uint64 {
+	return alsaPlaybackGen.Load()
+}
 
 // SetTTSPlaybackMode always uses the new smooth prefill path.
 // The classic FIFO + gap-silence path stays in alsaPump for a later revert,
@@ -191,6 +206,78 @@ func rxGainFromMasterVolumeFile() string {
 		}
 	}
 	return masterVolumeToRx(vol)
+}
+
+// readMasterVolume returns robot master_volume 0..5. Missing file falls back to medium.
+func readMasterVolume() int {
+	const path = "/data/data/com.anki.victor/persistent/jdocs/vic.RobotSettings.json"
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 3
+	}
+	vol := 3
+	if strings.Contains(string(b), `"jdoc"`) {
+		var wrap struct {
+			Jdoc struct {
+				MasterVolume int `json:"master_volume"`
+			} `json:"jdoc"`
+		}
+		if err := json.Unmarshal(b, &wrap); err == nil {
+			vol = wrap.Jdoc.MasterVolume
+		}
+	} else {
+		var flat struct {
+			MasterVolume int `json:"master_volume"`
+		}
+		if err := json.Unmarshal(b, &flat); err == nil {
+			vol = flat.MasterVolume
+		}
+	}
+	if vol < 0 || vol > 5 {
+		return 3
+	}
+	return vol
+}
+
+// masterVolumeSFXScale is the Wwise Robot_Vic_Volume curve from Init.bnk,
+// relative to High. ALSA MultiMedia2 skips Wwise, so RX alone does not make
+// intent clips follow the volume knob the way animation SFX do.
+// High is +3 dB, MediumHigh -3, Medium -8, MediumLow -14, Low -19, Mute -200.
+func masterVolumeSFXScale() float64 {
+	switch readMasterVolume() {
+	case 0:
+		return 0
+	case 1:
+		return math.Pow(10, (-19-3)/20.0)
+	case 2:
+		return math.Pow(10, (-14-3)/20.0)
+	case 3:
+		return math.Pow(10, (-8-3)/20.0)
+	case 4:
+		return math.Pow(10, (-3-3)/20.0)
+	case 5:
+		return 1
+	default:
+		return math.Pow(10, (-8-3)/20.0)
+	}
+}
+
+func scalePCM16(pcm []byte, scale float64) []byte {
+	if scale == 1 || len(pcm) < 2 {
+		return pcm
+	}
+	out := make([]byte, len(pcm))
+	for i := 0; i+1 < len(pcm); i += 2 {
+		s := int16(binary.LittleEndian.Uint16(pcm[i:]))
+		v := int(math.Round(float64(s) * scale))
+		if v > 32767 {
+			v = 32767
+		} else if v < -32768 {
+			v = -32768
+		}
+		binary.LittleEndian.PutUint16(out[i:], uint16(int16(v)))
+	}
+	return out
 }
 
 func masterVolumeToRx(vol int) string {
@@ -342,7 +429,17 @@ func alsaStart() error {
 	return alsaStartWithOpts(alsaSmoothPrefillBytes, alsaSmoothPrefillWait, alsaSmoothMaxSoftBytes)
 }
 
+// alsaStartSystemSFX plays a decoded intent clip at master_volume.
+// The soft queue must hold the whole clip: the TTS 1.5s cap drops the head.
+func alsaStartSystemSFX() error {
+	return alsaStartWithMode(alsaSystemSFXPrefillBytes, 400*time.Millisecond, alsaSystemSFXMaxSoftBytes, true)
+}
+
 func alsaStartWithOpts(prefillBytes int, prefillWait time.Duration, maxSoftBytes int) error {
+	return alsaStartWithMode(prefillBytes, prefillWait, maxSoftBytes, false)
+}
+
+func alsaStartWithMode(prefillBytes int, prefillWait time.Duration, maxSoftBytes int, systemRX bool) error {
 	if prefillBytes <= 0 {
 		prefillBytes = alsaSmoothPrefillBytes
 	}
@@ -358,7 +455,15 @@ func alsaStartWithOpts(prefillBytes int, prefillWait time.Duration, maxSoftBytes
 	ensureMM2Mixer()
 	// Shared RX DAC: system Mute sets RX=0 (intents quiet). Open full RX for
 	// this TTS turn; loudness stays on tts_gain_pct. Restored in alsaPump defer.
-	alsaOpenChatRX()
+	alsaSystemPlayback.Store(systemRX)
+	// Shared RX DAC: system Mute sets RX=0 (intents quiet). Open full RX for
+	// this TTS turn; loudness stays on tts_gain_pct. Restored in alsaPump defer.
+	// Intent SFX stays on master_volume and must not take the chat RX ceiling.
+	if systemRX {
+		alsaRestoreSystemRX()
+	} else {
+		alsaOpenChatRX()
+	}
 
 	if err := os.MkdirAll(filepath.Dir(alsaFIFOPath), 0775); err != nil {
 		alsaRestoreSystemRX()
@@ -411,6 +516,7 @@ func alsaStartWithOpts(prefillBytes int, prefillWait time.Duration, maxSoftBytes
 	alsaReady.Store(true)
 	// Classic + smooth both may pad on long idle; thresholds differ in the pump.
 	alsaKeepalive.Store(true)
+	alsaPlaybackGen.Add(1)
 
 	go alsaPump(w, pcmCh, done, cmd, smooth, prefillBytes, prefillWait, maxSoftBytes)
 
@@ -431,6 +537,7 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 		alsaKeepalive.Store(false)
 		_ = w.Close()
 		_, _ = cmd.Process.Wait()
+		alsaSystemPlayback.Store(false)
 		alsaMu.Lock()
 		if alsaCmd == cmd {
 			alsaCmd = nil
@@ -461,6 +568,11 @@ func alsaPump(w *os.File, pcmCh <-chan []byte, done chan struct{}, cmd *exec.Cmd
 			return
 		}
 		lastChatRXRepin = now
+		// Intent clips stay on master_volume. Do not pull them up to the chat RX ceiling.
+		if alsaSystemPlayback.Load() {
+			setAllRxDigitalVolume(rxGainFromMasterVolumeFile())
+			return
+		}
 		setAllRxDigitalVolume(chatTTSRXString())
 	}
 

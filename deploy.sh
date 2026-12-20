@@ -17,6 +17,9 @@ ssh -i ssh_root_key root@$1 "systemctl stop anki-robot.target && mount -o rw,rem
 scp -i ssh_root_key build/vic-cloud root@$1:/anki/bin/
 scp -i ssh_root_key build/lib* root@$1:/anki/lib/
 scp -i ssh_root_key vic-cloud.service root@$1:/lib/systemd/system/vic-cloud.service
+# ALSA TTS / one-shot PCM (Hands Up SFX, Xiaozhi). Do NOT skip — bridge alone is not enough.
+# tinyplay is NOT a substitute (no -n period_count → underruns / silent SFX).
+scp -i ssh_root_key extra/xiaozhi-play root@$1:/anki/bin/xiaozhi-play
 scp -i ssh_root_key extra/xiaozhi-play-bridge.sh root@$1:/anki/bin/xiaozhi-play-bridge.sh
 scp -i ssh_root_key extra/xiaozhi-play-bridge.service root@$1:/lib/systemd/system/xiaozhi-play-bridge.service
 scp -i ssh_root_key extra/cloud.sudoers root@$1:/etc/sudoers.d/cloud

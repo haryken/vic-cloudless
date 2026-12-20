@@ -143,14 +143,17 @@ func oaiInstructions(ocfg OpenAIConfig, memory []oaiExchange) string {
 
 // oaiSpeaker streams 16 kHz PCM to Vector's speaker for one turn.
 type oaiSpeaker struct {
-	started      bool
-	ended        bool
-	failed       bool
-	capped       bool
-	bytes        int
-	startedAt    time.Time
-	prefillBytes int
-	prefillWait  time.Duration
+	started           bool
+	ended             bool
+	failed            bool
+	capped            bool
+	bytes             int
+	startedAt         time.Time
+	prefillBytes      int
+	prefillWait       time.Duration
+	holdConfirmation  bool
+	held              []byte
+	gen               uint64
 }
 
 var errSpeakerCapped = errors.New("speaker pcm cap")
@@ -160,11 +163,30 @@ const oaiSoftCapPCMBytes = 250 * 16000 * 2
 
 func (s *oaiSpeaker) write(pcm16k []byte) error {
 	if SelfControlSpeechSuppressed() {
+		s.held = nil
 		return nil
 	}
 	if s.failed || s.ended {
 		return fmt.Errorf("speaker closed")
 	}
+	if len(pcm16k) == 0 {
+		return nil
+	}
+	if s.holdConfirmation && HoldImmediateConfirmation("") {
+		s.held = append(s.held, pcm16k...)
+		return nil
+	}
+	if len(s.held) > 0 {
+		held := s.held
+		s.held = nil
+		if err := s.writePCM(held); err != nil {
+			return err
+		}
+	}
+	return s.writePCM(pcm16k)
+}
+
+func (s *oaiSpeaker) writePCM(pcm16k []byte) error {
 	if len(pcm16k) == 0 {
 		return nil
 	}
@@ -192,6 +214,7 @@ func (s *oaiSpeaker) write(pcm16k []byte) error {
 		}
 		s.failed = true
 		_ = StreamEnd()
+		_ = StreamEndOwned(s.gen)
 		SetPlaying(false)
 		s.started = false
 		return err
@@ -201,8 +224,18 @@ func (s *oaiSpeaker) write(pcm16k []byte) error {
 }
 
 func (s *oaiSpeaker) end() {
+	if s.holdConfirmation && len(s.held) > 0 && !SelfControlSpeechSuppressed() {
+		if intent, _, ok := PeekMCPIntentQueued(); ok && intent != "" && LoadConfig().SelfControlImmediate {
+			s.held = nil
+		} else {
+			held := s.held
+			s.held = nil
+			s.holdConfirmation = false
+			_ = s.writePCM(held)
+		}
+	}
 	if s.started && !s.ended {
-		_ = StreamEnd()
+		_ = StreamEndOwned(s.gen)
 		s.ended = true
 	}
 }
@@ -321,15 +354,16 @@ func runOpenAITurn(audioStream <-chan []byte, cfg Config, afterSTT func(stt stri
 
 	if detectText == "" {
 		StopMusic("new listen")
-	} else {
-		// "xong hành động" and other detect replies are spoken after the action.
-		ClearSelfControlSpeechSuppress()
 	}
+	// A new user turn must be allowed to speak. The previous self-control
+	// turn may still have descriptive audio suppressed.
+	ClearSelfControlSpeechSuppress()
 	turnGen := BindTurn(turnCancel)
 	oaiBeginTurn()
 	ResetMicUplink()
 
 	st := &oaiTurnState{}
+	st.speaker.holdConfirmation = detectText == ""
 	var err error
 	switch {
 	case gemini:

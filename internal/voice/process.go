@@ -165,6 +165,7 @@ func (p *Process) Run(ctx context.Context, options ...Option) {
 	defer connCheck.Close()
 
 	var strm *stream.Streamer
+	xiaozhi.SetMicStopFn(p.signalMicStop)
 procloop:
 	for {
 		// the cases in this select should NOT block! if messages that others send us
@@ -196,7 +197,12 @@ procloop:
 					// ESP32-style barge-in during TTS: abort speak, then fresh listen.
 					// Voice false-wake during TTS is suppressed in micDataSystem while busy;
 					// backpack button FakeTrigger still reaches here.
-					if xiaozhi.BargeIn("wake_word_detected") {
+					if xiaozhi.HandsUpRoundActive() {
+						// Same as other self-control actions: mic stays closed until
+						// the completion flag. A bang must not open a Xiaozhi listen.
+						log.Println("[Xiaozhi][Mic] hands-up round — ignore hotword (no blue mic)")
+						continue
+					} else if xiaozhi.BargeIn("wake_word_detected") {
 						if strm != nil {
 							if err := strm.Close(); err != nil {
 								log.Println("Error closing context after barge-in:")
@@ -295,6 +301,7 @@ procloop:
 			case cloud.MessageTag_Audio:
 				// add samples to our buffer
 				buf := msg.msg.GetAudio().Data
+				xiaozhi.FeedDodgeGunSamples(buf)
 				if strm != nil {
 					strm.AddSamples(buf)
 				} else {
@@ -328,7 +335,9 @@ procloop:
 			}
 			logVerbose("Received intent from cloud:", intent.result)
 
-			// we got an answer from the cloud, tell mic to stop...
+			// Same as every other intent: close the Vector listen UI / mic.
+			// Hands-up bang is detected by vic-anim on the always-on wake-word
+			// PCM path, so this action does not need a Xiaozhi listen stream.
 			p.signalMicStop()
 
 			// send intent to AI

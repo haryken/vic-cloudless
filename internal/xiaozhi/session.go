@@ -353,6 +353,9 @@ func MarkTTSPending() {
 // ShouldHoldHotword is true when a new Hey Vector must not start a fresh turn
 // (TTS buffering / early playback grace). Call after BargeIn returns false.
 func ShouldHoldHotword() bool {
+	if HandsUpRoundActive() || DodgeGunBusy() || HandsUpSFXPlaying() {
+		return true
+	}
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
 	if sess.playing {
@@ -613,6 +616,11 @@ func BargeIn(reason string) bool {
 		busyFile = true
 	}
 	sess.mu.Unlock()
+
+	if DodgeGunBusy() || HandsUpSFXPlaying() {
+		log.Println("[Xiaozhi] barge-in ignored — hands-up / dodge-gun:", reason)
+		return false
+	}
 
 	// Only barge-in while TTS is actually playing (or anim busy flag).
 	// turnCancel is set for the whole turn (STT/LLM/wait-for-first-Opus) — treating

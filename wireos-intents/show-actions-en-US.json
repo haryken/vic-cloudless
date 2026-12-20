@@ -32,5 +32,22 @@
       "hat mot bai"
     ],
     "requiresexact": false
+  },
+  {
+    "name": "intent_play_hands_up",
+    "keyphrases": [
+      "put your hands up",
+      "put your hand up",
+      "hands up",
+      "hand up",
+      "hands up bang",
+      "giơ tay lên",
+      "gio tay len",
+      "đưa tay lên",
+      "dua tay len",
+      "né đạn",
+      "ne dan"
+    ],
+    "requiresexact": false
   }
 ]

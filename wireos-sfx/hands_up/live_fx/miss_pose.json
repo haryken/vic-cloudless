@@ -1,0 +1,2805 @@
+{
+  "oled": [
+    184,
+    96
+  ],
+  "eye_nominal": {
+    "w": 43,
+    "h": 57,
+    "r": 11,
+    "cy": 48
+  },
+  "note": "Eyes drawn by code from this pose. FX is a separate overlay.",
+  "frames": [
+    {
+      "frame": 0,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/000.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.0,
+          "cy": 48.0,
+          "ox": 0.0,
+          "oy": 0.0,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        },
+        "right": {
+          "cx": 140.98,
+          "cy": 56.04,
+          "ox": 2.98,
+          "oy": 8.04,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 1,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/001.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 34.28,
+          "cy": 43.23,
+          "ox": -11.72,
+          "oy": -4.77,
+          "w": 43,
+          "h": 53.28,
+          "r": 11,
+          "squash": 0.935,
+          "visible": true
+        },
+        "right": {
+          "cx": 139.4,
+          "cy": 55.92,
+          "ox": 1.4,
+          "oy": 7.92,
+          "w": 43,
+          "h": 53.28,
+          "r": 11,
+          "squash": 0.935,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/002.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 36.15,
+          "cy": 41.19,
+          "ox": -9.85,
+          "oy": -6.81,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        },
+        "right": {
+          "cx": 137.18,
+          "cy": 62.96,
+          "ox": -0.82,
+          "oy": 14.96,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/003.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 38.07,
+          "cy": 39.36,
+          "ox": -7.93,
+          "oy": -8.64,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 139.91,
+          "cy": 62.31,
+          "ox": 1.91,
+          "oy": 14.31,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/004.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.0,
+          "cy": 48.0,
+          "ox": 0.0,
+          "oy": 0.0,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 137.28,
+          "cy": 60.26,
+          "ox": -0.72,
+          "oy": 12.26,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/005.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 36.94,
+          "cy": 55.87,
+          "ox": -9.06,
+          "oy": 7.87,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        },
+        "right": {
+          "cx": 137.28,
+          "cy": 53.89,
+          "ox": -0.72,
+          "oy": 5.89,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/006.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 39.1,
+          "cy": 56.17,
+          "ox": -6.9,
+          "oy": 8.17,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.19,
+          "cy": 60.33,
+          "ox": 0.19,
+          "oy": 12.33,
+          "w": 43,
+          "h": 48.95,
+          "r": 11,
+          "squash": 0.859,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/007.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 39.06,
+          "cy": 55.83,
+          "ox": -6.94,
+          "oy": 7.83,
+          "w": 43,
+          "h": 50.18,
+          "r": 11,
+          "squash": 0.88,
+          "visible": true
+        },
+        "right": {
+          "cx": 137.5,
+          "cy": 61.55,
+          "ox": -0.5,
+          "oy": 13.55,
+          "w": 43,
+          "h": 50.18,
+          "r": 11,
+          "squash": 0.88,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/008.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 44.51,
+          "cy": 46.7,
+          "ox": -1.49,
+          "oy": -1.3,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 139.27,
+          "cy": 47.89,
+          "ox": 1.27,
+          "oy": -0.11,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/009.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 45.15,
+          "cy": 47.22,
+          "ox": -0.85,
+          "oy": -0.78,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.07,
+          "cy": 47.68,
+          "ox": 0.07,
+          "oy": -0.32,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/010.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.0,
+          "cy": 48.0,
+          "ox": 0.0,
+          "oy": 0.0,
+          "w": 43,
+          "h": 55.14,
+          "r": 11,
+          "squash": 0.967,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.0,
+          "cy": 48.0,
+          "ox": 0.0,
+          "oy": 0.0,
+          "w": 43,
+          "h": 55.14,
+          "r": 11,
+          "squash": 0.967,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 11,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/011.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.63,
+          "cy": 48.61,
+          "ox": 0.63,
+          "oy": 0.61,
+          "w": 43,
+          "h": 55.76,
+          "r": 11,
+          "squash": 0.978,
+          "visible": true
+        },
+        "right": {
+          "cx": 132.26,
+          "cy": 58.08,
+          "ox": -5.74,
+          "oy": 10.08,
+          "w": 43,
+          "h": 55.76,
+          "r": 11,
+          "squash": 0.978,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/012.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 47.05,
+          "cy": 49.21,
+          "ox": 1.05,
+          "oy": 1.21,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.66,
+          "cy": 58.84,
+          "ox": -6.34,
+          "oy": 10.84,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 13,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/013.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 47.28,
+          "cy": 49.5,
+          "ox": 1.28,
+          "oy": 1.5,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.04,
+          "cy": 59.16,
+          "ox": -6.96,
+          "oy": 11.16,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/014.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.2,
+          "cy": 50.1,
+          "ox": 0.2,
+          "oy": 2.1,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        },
+        "right": {
+          "cx": 130.96,
+          "cy": 59.78,
+          "ox": -7.04,
+          "oy": 11.78,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/015.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 44.96,
+          "cy": 50.65,
+          "ox": -1.04,
+          "oy": 2.65,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.02,
+          "cy": 60.21,
+          "ox": -6.98,
+          "oy": 12.21,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/016.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 44.24,
+          "cy": 51.27,
+          "ox": -1.76,
+          "oy": 3.27,
+          "w": 43,
+          "h": 48.33,
+          "r": 11,
+          "squash": 0.848,
+          "visible": true
+        },
+        "right": {
+          "cx": 130.91,
+          "cy": 60.63,
+          "ox": -7.09,
+          "oy": 12.63,
+          "w": 43,
+          "h": 48.33,
+          "r": 11,
+          "squash": 0.848,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/017.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.7,
+          "cy": 51.54,
+          "ox": -2.3,
+          "oy": 3.54,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.02,
+          "cy": 60.9,
+          "ox": -6.98,
+          "oy": 12.9,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/018.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.15,
+          "cy": 51.94,
+          "ox": -2.85,
+          "oy": 3.94,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.01,
+          "cy": 61.28,
+          "ox": -6.99,
+          "oy": 13.28,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/019.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.12,
+          "cy": 52.13,
+          "ox": -2.88,
+          "oy": 4.13,
+          "w": 43,
+          "h": 43.99,
+          "r": 11,
+          "squash": 0.772,
+          "visible": true
+        },
+        "right": {
+          "cx": 130.93,
+          "cy": 61.88,
+          "ox": -7.07,
+          "oy": 13.88,
+          "w": 43,
+          "h": 43.99,
+          "r": 11,
+          "squash": 0.772,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/020.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.42,
+          "cy": 52.38,
+          "ox": -2.58,
+          "oy": 4.38,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 130.48,
+          "cy": 62.09,
+          "ox": -7.52,
+          "oy": 14.09,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/021.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.4,
+          "cy": 52.86,
+          "ox": -2.6,
+          "oy": 4.86,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 130.12,
+          "cy": 62.25,
+          "ox": -7.88,
+          "oy": 14.25,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/022.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.48,
+          "cy": 53.04,
+          "ox": -2.52,
+          "oy": 5.04,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 129.68,
+          "cy": 62.76,
+          "ox": -8.32,
+          "oy": 14.76,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 23,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/023.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.56,
+          "cy": 53.09,
+          "ox": -2.44,
+          "oy": 5.09,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 129.15,
+          "cy": 62.99,
+          "ox": -8.85,
+          "oy": 14.99,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/024.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.85,
+          "cy": 53.16,
+          "ox": -2.15,
+          "oy": 5.16,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 128.74,
+          "cy": 63.13,
+          "ox": -9.26,
+          "oy": 15.13,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 25,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/025.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.62,
+          "cy": 53.54,
+          "ox": -2.38,
+          "oy": 5.54,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 128.13,
+          "cy": 63.62,
+          "ox": -9.87,
+          "oy": 15.62,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 26,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/026.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.82,
+          "cy": 53.54,
+          "ox": -2.18,
+          "oy": 5.54,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 127.46,
+          "cy": 63.83,
+          "ox": -10.54,
+          "oy": 15.83,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 27,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/027.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.62,
+          "cy": 53.83,
+          "ox": -2.38,
+          "oy": 5.83,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 126.66,
+          "cy": 64.02,
+          "ox": -11.34,
+          "oy": 16.02,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/028.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.61,
+          "cy": 54.3,
+          "ox": -2.39,
+          "oy": 6.3,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 125.83,
+          "cy": 64.59,
+          "ox": -12.17,
+          "oy": 16.59,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 29,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/029.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.48,
+          "cy": 54.49,
+          "ox": -2.52,
+          "oy": 6.49,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 124.76,
+          "cy": 64.98,
+          "ox": -13.24,
+          "oy": 16.98,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/030.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.53,
+          "cy": 54.57,
+          "ox": -2.47,
+          "oy": 6.57,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 123.95,
+          "cy": 65.33,
+          "ox": -14.05,
+          "oy": 17.33,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 31,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/031.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.19,
+          "cy": 54.94,
+          "ox": -2.81,
+          "oy": 6.94,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 123.02,
+          "cy": 65.6,
+          "ox": -14.98,
+          "oy": 17.6,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/032.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.23,
+          "cy": 55.05,
+          "ox": -2.77,
+          "oy": 7.05,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        },
+        "right": {
+          "cx": 121.98,
+          "cy": 65.65,
+          "ox": -16.02,
+          "oy": 17.65,
+          "w": 43,
+          "h": 44.61,
+          "r": 11,
+          "squash": 0.783,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 33,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/033.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.09,
+          "cy": 55.24,
+          "ox": -2.91,
+          "oy": 7.24,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 121.29,
+          "cy": 66.14,
+          "ox": -16.71,
+          "oy": 18.14,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/034.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.15,
+          "cy": 55.62,
+          "ox": -2.85,
+          "oy": 7.62,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 120.24,
+          "cy": 66.16,
+          "ox": -17.76,
+          "oy": 18.16,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 35,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/035.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.11,
+          "cy": 55.58,
+          "ox": -2.89,
+          "oy": 7.58,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 119.85,
+          "cy": 66.24,
+          "ox": -18.15,
+          "oy": 18.24,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/036.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.92,
+          "cy": 55.58,
+          "ox": -3.08,
+          "oy": 7.58,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 119.05,
+          "cy": 66.15,
+          "ox": -18.95,
+          "oy": 18.15,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 37,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/037.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.86,
+          "cy": 55.55,
+          "ox": -3.14,
+          "oy": 7.55,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 118.73,
+          "cy": 66.24,
+          "ox": -19.27,
+          "oy": 18.24,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 38,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/038.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.78,
+          "cy": 55.53,
+          "ox": -3.22,
+          "oy": 7.53,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 118.23,
+          "cy": 66.23,
+          "ox": -19.77,
+          "oy": 18.23,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 39,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/039.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.84,
+          "cy": 55.48,
+          "ox": -3.16,
+          "oy": 7.48,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 117.58,
+          "cy": 66.21,
+          "ox": -20.42,
+          "oy": 18.21,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/040.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.64,
+          "cy": 55.54,
+          "ox": -3.36,
+          "oy": 7.54,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 117.24,
+          "cy": 66.18,
+          "ox": -20.76,
+          "oy": 18.18,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 41,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/041.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.62,
+          "cy": 55.52,
+          "ox": -3.38,
+          "oy": 7.52,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 116.72,
+          "cy": 66.08,
+          "ox": -21.28,
+          "oy": 18.08,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/042.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.34,
+          "cy": 55.49,
+          "ox": -3.66,
+          "oy": 7.49,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 116.34,
+          "cy": 66.21,
+          "ox": -21.66,
+          "oy": 18.21,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 43,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/043.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.08,
+          "cy": 55.57,
+          "ox": -3.92,
+          "oy": 7.57,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 115.73,
+          "cy": 66.11,
+          "ox": -22.27,
+          "oy": 18.11,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/044.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.27,
+          "cy": 55.45,
+          "ox": -3.73,
+          "oy": 7.45,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 115.34,
+          "cy": 66.06,
+          "ox": -22.66,
+          "oy": 18.06,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 45,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/045.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.01,
+          "cy": 55.52,
+          "ox": -3.99,
+          "oy": 7.52,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 114.9,
+          "cy": 66.17,
+          "ox": -23.1,
+          "oy": 18.17,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 46,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/046.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.04,
+          "cy": 55.43,
+          "ox": -3.96,
+          "oy": 7.43,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 114.29,
+          "cy": 66.13,
+          "ox": -23.71,
+          "oy": 18.13,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 47,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/047.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.79,
+          "cy": 55.46,
+          "ox": -4.21,
+          "oy": 7.46,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 114.08,
+          "cy": 66.12,
+          "ox": -23.92,
+          "oy": 18.12,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/048.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.5,
+          "cy": 55.52,
+          "ox": -4.5,
+          "oy": 7.52,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 113.58,
+          "cy": 66.11,
+          "ox": -24.42,
+          "oy": 18.11,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 49,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/049.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.71,
+          "cy": 55.45,
+          "ox": -4.29,
+          "oy": 7.45,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 113.14,
+          "cy": 66.11,
+          "ox": -24.86,
+          "oy": 18.11,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 50,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/050.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.62,
+          "cy": 55.45,
+          "ox": -4.38,
+          "oy": 7.45,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 112.86,
+          "cy": 65.99,
+          "ox": -25.14,
+          "oy": 17.99,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 51,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/051.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.56,
+          "cy": 55.46,
+          "ox": -4.44,
+          "oy": 7.46,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 112.6,
+          "cy": 65.99,
+          "ox": -25.4,
+          "oy": 17.99,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/052.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.54,
+          "cy": 55.36,
+          "ox": -4.46,
+          "oy": 7.36,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 112.35,
+          "cy": 65.85,
+          "ox": -25.65,
+          "oy": 17.85,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 53,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/053.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.44,
+          "cy": 55.36,
+          "ox": -4.56,
+          "oy": 7.36,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 112.18,
+          "cy": 65.78,
+          "ox": -25.82,
+          "oy": 17.78,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/054.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.31,
+          "cy": 55.4,
+          "ox": -4.69,
+          "oy": 7.4,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 112.0,
+          "cy": 65.64,
+          "ox": -26.0,
+          "oy": 17.64,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 55,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/055.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.61,
+          "cy": 55.27,
+          "ox": -4.39,
+          "oy": 7.27,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        },
+        "right": {
+          "cx": 111.79,
+          "cy": 65.66,
+          "ox": -26.21,
+          "oy": 17.66,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/056.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.83,
+          "cy": 55.17,
+          "ox": -4.17,
+          "oy": 7.17,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        },
+        "right": {
+          "cx": 111.62,
+          "cy": 65.49,
+          "ox": -26.38,
+          "oy": 17.49,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 57,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/057.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.57,
+          "cy": 55.25,
+          "ox": -4.43,
+          "oy": 7.25,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        },
+        "right": {
+          "cx": 110.81,
+          "cy": 65.24,
+          "ox": -27.19,
+          "oy": 17.24,
+          "w": 43,
+          "h": 46.47,
+          "r": 11,
+          "squash": 0.815,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 58,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/058.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 67.26,
+          "cy": 55.04,
+          "ox": 21.26,
+          "oy": 7.04,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        },
+        "right": {
+          "cx": 159.26,
+          "cy": 55.04,
+          "ox": 21.26,
+          "oy": 7.04,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 59,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/059.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 69.61,
+          "cy": 54.7,
+          "ox": 23.61,
+          "oy": 6.7,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        },
+        "right": {
+          "cx": 161.61,
+          "cy": 54.7,
+          "ox": 23.61,
+          "oy": 6.7,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/060.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 70.34,
+          "cy": 54.6,
+          "ox": 24.34,
+          "oy": 6.6,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        },
+        "right": {
+          "cx": 162.34,
+          "cy": 54.6,
+          "ox": 24.34,
+          "oy": 6.6,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 61,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/061.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 41.95,
+          "cy": 55.03,
+          "ox": -4.05,
+          "oy": 7.03,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        },
+        "right": {
+          "cx": 116.23,
+          "cy": 63.74,
+          "ox": -21.77,
+          "oy": 15.74,
+          "w": 43,
+          "h": 45.85,
+          "r": 11,
+          "squash": 0.804,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 62,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/062.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 67.7,
+          "cy": 54.88,
+          "ox": 21.7,
+          "oy": 6.88,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        },
+        "right": {
+          "cx": 159.7,
+          "cy": 54.88,
+          "ox": 21.7,
+          "oy": 6.88,
+          "w": 43,
+          "h": 50.8,
+          "r": 11,
+          "squash": 0.891,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 63,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/063.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 66.41,
+          "cy": 55.11,
+          "ox": 20.41,
+          "oy": 7.11,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        },
+        "right": {
+          "cx": 158.41,
+          "cy": 55.11,
+          "ox": 20.41,
+          "oy": 7.11,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 64,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/064.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 40.79,
+          "cy": 55.25,
+          "ox": -5.21,
+          "oy": 7.25,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        },
+        "right": {
+          "cx": 111.3,
+          "cy": 64.94,
+          "ox": -26.7,
+          "oy": 16.94,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 65,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/065.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 42.15,
+          "cy": 56.2,
+          "ox": -3.85,
+          "oy": 8.2,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        },
+        "right": {
+          "cx": 114.48,
+          "cy": 65.61,
+          "ox": -23.52,
+          "oy": 17.61,
+          "w": 43,
+          "h": 45.23,
+          "r": 11,
+          "squash": 0.793,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 66,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/066.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 43.57,
+          "cy": 57.25,
+          "ox": -2.43,
+          "oy": 9.25,
+          "w": 43,
+          "h": 42.13,
+          "r": 11,
+          "squash": 0.739,
+          "visible": true
+        },
+        "right": {
+          "cx": 117.8,
+          "cy": 66.85,
+          "ox": -20.2,
+          "oy": 18.85,
+          "w": 43,
+          "h": 42.13,
+          "r": 11,
+          "squash": 0.739,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 67,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/067.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 45.09,
+          "cy": 58.24,
+          "ox": -0.91,
+          "oy": 10.24,
+          "w": 43,
+          "h": 39.65,
+          "r": 11,
+          "squash": 0.696,
+          "visible": true
+        },
+        "right": {
+          "cx": 121.35,
+          "cy": 67.89,
+          "ox": -16.65,
+          "oy": 19.89,
+          "w": 43,
+          "h": 39.65,
+          "r": 11,
+          "squash": 0.696,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 68,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/068.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 46.53,
+          "cy": 59.22,
+          "ox": 0.53,
+          "oy": 11.22,
+          "w": 43,
+          "h": 36.55,
+          "r": 11,
+          "squash": 0.641,
+          "visible": true
+        },
+        "right": {
+          "cx": 124.84,
+          "cy": 68.66,
+          "ox": -13.16,
+          "oy": 20.66,
+          "w": 43,
+          "h": 36.55,
+          "r": 11,
+          "squash": 0.641,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 69,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/069.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 48.04,
+          "cy": 60.15,
+          "ox": 2.04,
+          "oy": 12.15,
+          "w": 43,
+          "h": 34.7,
+          "r": 11,
+          "squash": 0.609,
+          "visible": true
+        },
+        "right": {
+          "cx": 128.31,
+          "cy": 69.89,
+          "ox": -9.69,
+          "oy": 21.89,
+          "w": 43,
+          "h": 34.7,
+          "r": 11,
+          "squash": 0.609,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 70,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/070.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.57,
+          "cy": 61.14,
+          "ox": 3.57,
+          "oy": 13.14,
+          "w": 43,
+          "h": 32.22,
+          "r": 11,
+          "squash": 0.565,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.74,
+          "cy": 70.83,
+          "ox": -6.26,
+          "oy": 22.83,
+          "w": 43,
+          "h": 32.22,
+          "r": 11,
+          "squash": 0.565,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 71,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/071.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 50.75,
+          "cy": 59.85,
+          "ox": 4.75,
+          "oy": 11.85,
+          "w": 43,
+          "h": 36.55,
+          "r": 11,
+          "squash": 0.641,
+          "visible": true
+        },
+        "right": {
+          "cx": 132.95,
+          "cy": 69.72,
+          "ox": -5.05,
+          "oy": 21.72,
+          "w": 43,
+          "h": 36.55,
+          "r": 11,
+          "squash": 0.641,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/072.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 51.82,
+          "cy": 58.7,
+          "ox": 5.82,
+          "oy": 10.7,
+          "w": 43,
+          "h": 41.51,
+          "r": 11,
+          "squash": 0.728,
+          "visible": true
+        },
+        "right": {
+          "cx": 134.01,
+          "cy": 68.09,
+          "ox": -3.99,
+          "oy": 20.09,
+          "w": 43,
+          "h": 41.51,
+          "r": 11,
+          "squash": 0.728,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 73,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/073.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 52.91,
+          "cy": 57.4,
+          "ox": 6.91,
+          "oy": 9.4,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        },
+        "right": {
+          "cx": 134.94,
+          "cy": 66.95,
+          "ox": -3.06,
+          "oy": 18.95,
+          "w": 43,
+          "h": 47.09,
+          "r": 11,
+          "squash": 0.826,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 74,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/074.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 53.96,
+          "cy": 55.88,
+          "ox": 7.96,
+          "oy": 7.88,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        },
+        "right": {
+          "cx": 136.09,
+          "cy": 65.51,
+          "ox": -1.91,
+          "oy": 17.51,
+          "w": 43,
+          "h": 52.04,
+          "r": 11,
+          "squash": 0.913,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 75,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/075.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 54.91,
+          "cy": 54.71,
+          "ox": 8.91,
+          "oy": 6.71,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 137.17,
+          "cy": 64.3,
+          "ox": -0.83,
+          "oy": 16.3,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 76,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/076.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 56.08,
+          "cy": 53.32,
+          "ox": 10.08,
+          "oy": 5.32,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.15,
+          "cy": 63.03,
+          "ox": 0.15,
+          "oy": 15.03,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 77,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/077.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 56.4,
+          "cy": 53.31,
+          "ox": 10.4,
+          "oy": 5.31,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.19,
+          "cy": 62.95,
+          "ox": 0.19,
+          "oy": 14.95,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/078.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 56.93,
+          "cy": 53.3,
+          "ox": 10.93,
+          "oy": 5.3,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.27,
+          "cy": 62.98,
+          "ox": 0.27,
+          "oy": 14.98,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 79,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/079.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 57.26,
+          "cy": 53.3,
+          "ox": 11.26,
+          "oy": 5.3,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.32,
+          "cy": 62.99,
+          "ox": 0.32,
+          "oy": 14.99,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 80,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/080.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 57.57,
+          "cy": 53.34,
+          "ox": 11.57,
+          "oy": 5.34,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.35,
+          "cy": 62.98,
+          "ox": 0.35,
+          "oy": 14.98,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 81,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/081.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 58.08,
+          "cy": 53.28,
+          "ox": 12.08,
+          "oy": 5.28,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.23,
+          "cy": 62.99,
+          "ox": 0.23,
+          "oy": 14.99,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 82,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/082.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 58.34,
+          "cy": 53.31,
+          "ox": 12.34,
+          "oy": 5.31,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 138.16,
+          "cy": 62.98,
+          "ox": 0.16,
+          "oy": 14.98,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 83,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/083.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 55.8,
+          "cy": 54.14,
+          "ox": 9.8,
+          "oy": 6.14,
+          "w": 43,
+          "h": 56.38,
+          "r": 11,
+          "squash": 0.989,
+          "visible": true
+        },
+        "right": {
+          "cx": 136.4,
+          "cy": 63.64,
+          "ox": -1.6,
+          "oy": 15.64,
+          "w": 43,
+          "h": 56.38,
+          "r": 11,
+          "squash": 0.989,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/084.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 52.92,
+          "cy": 54.76,
+          "ox": 6.92,
+          "oy": 6.76,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        },
+        "right": {
+          "cx": 134.19,
+          "cy": 64.47,
+          "ox": -3.81,
+          "oy": 16.47,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 85,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/085.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.94,
+          "cy": 55.36,
+          "ox": 3.94,
+          "oy": 7.36,
+          "w": 43,
+          "h": 42.13,
+          "r": 11,
+          "squash": 0.739,
+          "visible": true
+        },
+        "right": {
+          "cx": 132.04,
+          "cy": 64.99,
+          "ox": -5.96,
+          "oy": 16.99,
+          "w": 43,
+          "h": 42.13,
+          "r": 11,
+          "squash": 0.739,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 86,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/086.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.67,
+          "cy": 51.49,
+          "ox": 3.67,
+          "oy": 3.49,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.91,
+          "cy": 61.15,
+          "ox": -6.09,
+          "oy": 13.15,
+          "w": 43,
+          "h": 49.57,
+          "r": 11,
+          "squash": 0.87,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 87,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/087.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.69,
+          "cy": 48.13,
+          "ox": 3.69,
+          "oy": 0.13,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.83,
+          "cy": 57.8,
+          "ox": -6.17,
+          "oy": 9.8,
+          "w": 43,
+          "h": 57.0,
+          "r": 11,
+          "squash": 1.0,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 88,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/088.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.53,
+          "cy": 47.69,
+          "ox": 3.53,
+          "oy": -0.31,
+          "w": 43,
+          "h": 55.76,
+          "r": 11,
+          "squash": 0.978,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.88,
+          "cy": 57.36,
+          "ox": -6.12,
+          "oy": 9.36,
+          "w": 43,
+          "h": 55.76,
+          "r": 11,
+          "squash": 0.978,
+          "visible": true
+        }
+      }
+    },
+    {
+      "frame": 89,
+      "phase": "dodge",
+      "src": "gesture_gun_dodge1/089.png",
+      "mirrored": false,
+      "shatter": false,
+      "eyes": {
+        "left": {
+          "cx": 49.6,
+          "cy": 47.31,
+          "ox": 3.6,
+          "oy": -0.69,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        },
+        "right": {
+          "cx": 131.91,
+          "cy": 56.98,
+          "ox": -6.09,
+          "oy": 8.98,
+          "w": 43,
+          "h": 54.52,
+          "r": 11,
+          "squash": 0.957,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

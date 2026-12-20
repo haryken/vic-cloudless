@@ -145,7 +145,19 @@ func watchIntentDone() {
 		}
 		cfg := LoadConfig()
 		if !cfg.Enabled || !cfg.SelfControlResume {
+			if tag == "hands_up_complete" {
+				ResetHandsUpSFXGate()
+			}
 			log.Printf("%s got done %q — feature off, ignore", intentDoneTag, tag)
+			continue
+		}
+		armed := currentArmedSelfControl()
+		// Hands-up READY is not the end of the action. Await bang + FX first.
+		// The real completion flag is hands_up_complete, then "xong hành động".
+		if tag == "hands_up_complete" {
+			ResetHandsUpSFXGate()
+		} else if NoteHandsUpReadyDone(armed, tag) || DodgeGunBusy() {
+			clearArmedSelfControl()
 			continue
 		}
 		clearArmedSelfControl()

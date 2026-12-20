@@ -66,6 +66,9 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		log.Printf("[Xiaozhi] skip detect %q — music playing", detectText)
 		return nil, ErrAborted
 	}
+	// A new user turn must be allowed to speak. The previous self-control
+	// turn may still have descriptive audio suppressed.
+	ClearSelfControlSpeechSuppress()
 	// Detect replies, including "xong hành động", must be spoken. The previous
 	// self-control turn may still have descriptive audio suppressed.
 	if detectText != "" {
@@ -292,6 +295,8 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 	ttsStopped := false
 	streamStarted := false
 	streamEnded := false
+	var streamGen uint64
+	var immediateHold []byte
 	headPadDone := false // Plan A: one head silence pad per stream before real PCM
 	// Soft-cap continuous server TTS. If no Opus for a while the cloud often
 	// stalled without TTSStop (listener stuck in silence keepalive).
@@ -590,6 +595,21 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 				audioOpusBytes += len(opusFrame)
 				lastAudioAt = time.Now()
 				noteTTSActivity()
+				immediateHold = nil
+				continue
+			}
+			if len(immediateHold) > 0 && !HoldImmediateConfirmation(detectText) {
+				if err := releaseImmediateHold(immediateHold, &streamStarted, &streamEnded, &streamGen, &pcmBytesStreamed, &firstAudioAt); err != nil {
+					log.Println("[Xiaozhi] held confirmation playback:", err)
+				}
+				immediateHold = nil
+			}
+			if HoldImmediateConfirmation(detectText) {
+				audioFrames++
+				audioOpusBytes += len(opusFrame)
+				lastAudioAt = time.Now()
+				noteTTSActivity()
+				immediateHold = append(immediateHold, pcm16k...)
 				continue
 			}
 			if !doStream {
@@ -652,6 +672,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 				}
 				pcmBytesStreamed += primeBytes
 				streamStarted = true
+				streamGen = AlsaGeneration()
 				firstAudioAt = time.Now()
 				SetPlaying(true)
 				ClearAwaitPostCaptureStream()
@@ -665,7 +686,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 					log.Printf("[Xiaozhi][TTS] soft-cap ~%ds PCM — aborting long stream for stability",
 						ttsSoftCapPCMBytes/32000)
 					abortServerTTS("soft_cap")
-					_ = StreamEnd()
+					_ = StreamEndOwned(streamGen)
 					ttsStopped = true
 					continue
 				}
@@ -674,7 +695,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 					if err == ErrPCMHardCap {
 						log.Println("[Xiaozhi][TTS] PCM cap — aborting server TTS for RAM")
 						abortServerTTS("pcm_cap")
-						_ = StreamEnd()
+						_ = StreamEndOwned(streamGen)
 						ttsStopped = true
 						continue
 					}
@@ -687,7 +708,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 						primeBytes, aerr := ArmStreamWithSilencePrime()
 						if aerr != nil {
 							log.Println("[Xiaozhi][TTS] re-arm failed:", aerr)
-							_ = StreamEnd()
+							_ = StreamEndOwned(streamGen)
 							SetPlaying(false)
 							doStream = false
 							ttsStopped = true
@@ -695,11 +716,12 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 						}
 						pcmBytesStreamed = primeBytes
 						streamStarted = true
+						streamGen = AlsaGeneration()
 						firstAudioAt = time.Now()
 						SetPlaying(true)
 						if _, err2 := StreamAppend(pcm16k); err2 != nil {
 							log.Println("[Xiaozhi][TTS] pcm append after re-arm:", err2)
-							_ = StreamEnd()
+							_ = StreamEndOwned(streamGen)
 							SetPlaying(false)
 							streamStarted = false
 							doStream = false
@@ -710,7 +732,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 						continue
 					}
 					log.Println("[Xiaozhi][TTS] pcm append:", err)
-					_ = StreamEnd()
+					_ = StreamEndOwned(streamGen)
 					SetPlaying(false)
 					streamStarted = false
 					doStream = false
@@ -742,6 +764,16 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 			endStreamFlush()
 
 		case <-weatherEndTicker.C:
+			if len(immediateHold) > 0 && doStream && !HoldImmediateConfirmation(detectText) {
+				if SelfControlSpeechSuppressed() {
+					immediateHold = nil
+				} else if err := releaseImmediateHold(immediateHold, &streamStarted, &streamEnded, &streamGen, &pcmBytesStreamed, &firstAudioAt); err != nil {
+					log.Println("[Xiaozhi] held confirmation playback:", err)
+					immediateHold = nil
+				} else {
+					immediateHold = nil
+				}
+			}
 			if takeSelfControlEndTurn() {
 				if intent, params, ok := PeekMCPIntentQueued(); ok {
 					pendingRobotIntent = intent
@@ -840,6 +872,17 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		return nil, ErrAborted
 	}
 
+	// A tool call may have held a short prefix. If that call was not an
+	// action, play the prefix now. A matched action stays silent.
+	if len(immediateHold) > 0 && doStream && !SelfControlSpeechSuppressed() {
+		if intent, _, ok := PeekMCPIntentQueued(); ok && intent != "" && LoadConfig().SelfControlImmediate {
+			log.Printf("[Xiaozhi] drop held confirmation — self-control %s", intent)
+			immediateHold = nil
+		} else if err := releaseImmediateHold(immediateHold, &streamStarted, &streamEnded, &streamGen, &pcmBytesStreamed, &firstAudioAt); err != nil {
+			log.Println("[Xiaozhi] held confirmation playback:", err)
+		}
+	}
+
 	releaseListenUI("turn_complete")
 
 	finalText := responseText
@@ -887,4 +930,76 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 	_ = ttsSentences
 	_ = headPadDone
 	return result, nil
+}
+
+// releaseImmediateHold plays audio that was held only while a tool call was
+// still deciding. If the speaker is already open, append; otherwise arm it.
+func releaseImmediateHold(pcm []byte, streamStarted, streamEnded *bool, streamGen *uint64, pcmBytes *int, firstAudioAt *time.Time) error {
+	if len(pcm) == 0 {
+		return nil
+	}
+	if *streamStarted {
+		log.Printf("[Xiaozhi][TTS] releasing held audio (%d bytes) after tool call", len(pcm))
+		return appendHeldPCM(pcm, pcmBytes)
+	}
+	return playHeldConfirmation(pcm, streamStarted, streamEnded, streamGen, pcmBytes, firstAudioAt)
+}
+
+func appendHeldPCM(pcm []byte, pcmBytes *int) error {
+	const chunk = 3200
+	sent := 0
+	for i := 0; i < len(pcm); i += chunk {
+		end := i + chunk
+		if end > len(pcm) {
+			end = len(pcm)
+		}
+		part := pcm[i:end]
+		if _, err := StreamAppend(part); err != nil {
+			return err
+		}
+		*pcmBytes += len(part)
+		sent += len(part)
+		if sent > alsaSmoothPrefillBytes {
+			time.Sleep(time.Duration(len(part)/32) * time.Millisecond)
+		}
+	}
+	return nil
+}
+
+// playHeldConfirmation speaks audio that immediate mode held until the turn
+// proved it was not a self-control action. Feed near realtime: the TTS soft
+// queue drops anything older than ~1.5s if the whole reply is dumped at once.
+func playHeldConfirmation(pcm []byte, streamStarted, streamEnded *bool, streamGen *uint64, pcmBytes *int, firstAudioAt *time.Time) error {
+	if len(pcm) == 0 {
+		return nil
+	}
+	prime, err := ArmStreamWithSilencePrime()
+	if err != nil {
+		return err
+	}
+	*pcmBytes += prime
+	*streamStarted = true
+	*streamEnded = false
+	*streamGen = AlsaGeneration()
+	*firstAudioAt = time.Now()
+	SetPlaying(true)
+	log.Printf("[Xiaozhi][TTS] playing held reply (%d bytes) after tool call", len(pcm))
+	const chunk = 3200
+	sent := 0
+	for i := 0; i < len(pcm); i += chunk {
+		end := i + chunk
+		if end > len(pcm) {
+			end = len(pcm)
+		}
+		part := pcm[i:end]
+		if _, err := StreamAppend(part); err != nil {
+			return err
+		}
+		*pcmBytes += len(part)
+		sent += len(part)
+		if sent > alsaSmoothPrefillBytes {
+			time.Sleep(time.Duration(len(part)/32) * time.Millisecond)
+		}
+	}
+	return nil
 }

@@ -50,6 +50,8 @@ func runMCPPump(ctx context.Context, c *Client, h *MCPHandler) {
 			if method == "tools/call" || strings.HasPrefix(method, "tools/call:") {
 				m := msg
 				go func() {
+					beginMCPToolCall()
+					defer endMCPToolCall()
 					intent, err := h.ProcessMessage(m)
 					if err != nil {
 						log.Println("[Xiaozhi] MCP tools/call error:", err)
