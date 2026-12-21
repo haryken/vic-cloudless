@@ -146,13 +146,18 @@ func PlayHandsUpClipAsync(name string) {
 
 // playOneShotPCM16k plays a complete 16 kHz mono s16le buffer without Xiaozhi TTS framing.
 func playOneShotPCM16k(pcm []byte) error {
+	return playOneShotPCM16kTagged(pcm, handsUpSFXTag)
+}
+
+// playOneShotPCM16kTagged plays a complete 16 kHz mono s16le buffer without Xiaozhi TTS framing.
+func playOneShotPCM16kTagged(pcm []byte, tag string) error {
 	if len(pcm) == 0 {
 		return nil
 	}
 	// MM2 skips Wwise, so bake the same Robot_Vic_Volume curve other SFX use.
 	vol := readMasterVolume()
 	scale := masterVolumeSFXScale()
-	log.Printf("%s SFX master_volume=%d scale=%.3f", handsUpSFXTag, vol, scale)
+	log.Printf("%s SFX master_volume=%d scale=%.3f", tag, vol, scale)
 	if scale <= 0 {
 		return nil
 	}

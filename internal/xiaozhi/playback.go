@@ -604,8 +604,8 @@ func ReopenMicAfterChat(reason string) {
 	if InBlackjackGameMode() {
 		return
 	}
-	if HandsUpRoundActive() || DodgeGunBusy() {
-		log.Println("[Xiaozhi][Mic] skip reopen — hands-up/dodge-gun busy:", reason)
+	if HandsUpRoundActive() || DodgeGunBusy() || SelfControlOwnsMic() {
+		log.Println("[Xiaozhi][Mic] skip reopen — self-control busy:", reason)
 		return
 	}
 	if OpenMic() {
@@ -644,8 +644,8 @@ func TriggerRelisten() error {
 	if InBlackjackGameMode() {
 		return nil
 	}
-	if HandsUpRoundActive() || DodgeGunBusy() {
-		log.Println("[Xiaozhi][Mic] skip TriggerRelisten — hands-up/dodge-gun busy")
+	if HandsUpRoundActive() || DodgeGunBusy() || SelfControlOwnsMic() {
+		log.Println("[Xiaozhi][Mic] skip TriggerRelisten — self-control busy")
 		return nil
 	}
 	DisarmRelistenPending()

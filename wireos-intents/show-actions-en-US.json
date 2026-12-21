@@ -49,5 +49,17 @@
       "ne dan"
     ],
     "requiresexact": false
+  },
+  {
+    "name": "intent_play_lion_dance",
+    "keyphrases": [
+      "lion dance",
+      "liondance",
+      "múa lân",
+      "mua lan",
+      "múa lân đi",
+      "mua lan di"
+    ],
+    "requiresexact": false
   }
 ]

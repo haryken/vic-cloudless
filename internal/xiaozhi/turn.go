@@ -897,8 +897,9 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		ttsOut = strings.Join(ttsSentences, " ")
 	}
 	log.Printf("[Xiaozhi][Mic] turn done STT=%q", sttText)
+	audioWasStreamed := doStream && (streamStarted || pcmBytesStreamed > 0)
 	log.Printf("[Xiaozhi][TTS] turn done text=%q sentences=%d streamed=%v pcmBytes=%d",
-		ttsOut, len(ttsSentences), doStream && streamStarted, pcmBytesStreamed)
+		ttsOut, len(ttsSentences), audioWasStreamed, pcmBytesStreamed)
 	if audioProbe.frames > 0 {
 		audioProbe.logSummary("turn_done")
 	}
@@ -908,7 +909,7 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		ResponseText:      finalText,
 		RobotIntent:       pendingRobotIntent,
 		RobotIntentParams: pendingRobotParams,
-		StreamedAudio:     streamStarted,
+		StreamedAudio:     audioWasStreamed,
 		PCMBytes:          pcmBytesStreamed,
 		AudioStartedAt:    firstAudioAt,
 		EndConversation:   endConversation,

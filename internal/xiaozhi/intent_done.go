@@ -148,6 +148,7 @@ func watchIntentDone() {
 			if tag == "hands_up_complete" {
 				ResetHandsUpSFXGate()
 			}
+			ResetLionDanceSFXGate()
 			log.Printf("%s got done %q — feature off, ignore", intentDoneTag, tag)
 			continue
 		}
@@ -161,6 +162,17 @@ func watchIntentDone() {
 			continue
 		}
 		clearArmedSelfControl()
+		// vic-anim stops the lion clip with the animation. Wait only for that
+		// stop to land before "xong hành động".
+		if armed == lionDanceIntent {
+			go func(doneTag string) {
+				WaitLionDanceSFXIdle(3 * time.Second)
+				ResetLionDanceSFXGate()
+				log.Printf("%s engine finished %q — detect %q", intentDoneTag, doneTag, IntentDoneDetectText)
+				runWakeDetect(intentDoneTag, IntentDoneDetectText)
+			}(tag)
+			continue
+		}
 		log.Printf("%s engine finished %q — detect %q", intentDoneTag, tag, IntentDoneDetectText)
 		go runWakeDetect(intentDoneTag, IntentDoneDetectText)
 	}

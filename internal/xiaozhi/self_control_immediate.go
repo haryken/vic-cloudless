@@ -3,6 +3,7 @@ package xiaozhi
 import (
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/digital-dream-labs/vector-cloud/internal/log"
 )
@@ -75,6 +76,29 @@ func mcpToolCallInFlight() bool {
 	return mcpToolCalls.Load() > 0
 }
 
+// WaitSelfControlDecision waits briefly for a tools/call that arrived as the
+// TTS turn was already ending. The 11:19 lion-dance race finished RunTurn
+// before maybeStartSelfControlNow, then the acapela fallback reopened the mic
+// over the show.
+func WaitSelfControlDecision(timeout time.Duration) {
+	deadline := time.Now().Add(timeout)
+	for mcpToolCallInFlight() && time.Now().Before(deadline) {
+		time.Sleep(40 * time.Millisecond)
+	}
+}
+
+// SelfControlOwnsMic is true when a show or an already-delivered action must
+// keep the listen mic closed.
+func SelfControlOwnsMic() bool {
+	if LionDanceShowActive() || HandsUpSFXPlaying() || HandsUpRoundActive() || DodgeGunBusy() {
+		return true
+	}
+	if intent, _, ok := PeekMCPIntentQueued(); ok && MCPAlreadyDeliveredOnSameStream(intent) {
+		return true
+	}
+	return false
+}
+
 // HoldImmediateConfirmation holds AI speech only while an immediate turn is
 // waiting on a tool call that might be an action. Chat with no tool, and
 // info tools that already returned, play as soon as audio arrives.
@@ -115,7 +139,11 @@ func maybeStartSelfControlNow(intent string, params map[string]string) {
 		alsaRestoreSystemRX()
 	}
 	MaybePlayHandsUpSFX(intent)
+	MaybePlayLionDanceSFX(intent)
 	if !deliver(intent, params) {
+		if intent == lionDanceIntent {
+			ResetLionDanceSFXGate()
+		}
 		log.Println("[Xiaozhi] immediate self-control delivery failed:", intent)
 		return
 	}

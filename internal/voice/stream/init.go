@@ -88,6 +88,7 @@ func (strm *Streamer) deliverDeferredSelfControlIfAny() bool {
 	})
 	xiaozhi.ArmAISelfControlDone(intent)
 	xiaozhi.MaybePlayHandsUpSFX(intent)
+	xiaozhi.MaybePlayLionDanceSFX(intent)
 	xiaozhi.StopEngineMic()
 	log.Printf("[Xiaozhi][KeepawayFlow] step=intent_sent_to_engine intent=%s (mic stays closed)", intent)
 	log.Println("[Xiaozhi] self-control done — mic closed until manual wake; session:", xiaozhi.ActiveSessionID())
@@ -135,6 +136,7 @@ func (strm *Streamer) runLocalVoskTurn() {
 			intent, iParam, _ := vtr.ProcessTextAll(text, vtr.IntentList)
 			log.Println("[Vosk] matched:", intent, "text:", text)
 			xiaozhi.MaybePlayHandsUpSFX(intent)
+			xiaozhi.MaybePlayLionDanceSFX(intent)
 			if xiaozhi.InBlackjackGameMode() {
 				xiaozhi.NoteBlackjackVoskActivity("vosk matched " + intent)
 			}
@@ -262,6 +264,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 						if sent {
 							xiaozhi.ArmAISelfControlDone(intent)
 							xiaozhi.MaybePlayHandsUpSFX(intent)
+							xiaozhi.MaybePlayLionDanceSFX(intent)
 							log.Println("[Xiaozhi] MCP intent delivered on same listen (no FakeTrigger):", intent)
 							return
 						}
@@ -405,6 +408,16 @@ func (strm *Streamer) runXiaozhiTurn() {
 		}
 	}
 
+	// tools/call can land in the same moment RunTurn returns. Wait for that
+	// decision before treating the turn as chat and reopening the mic.
+	if cfg.TTSMode == "xiaozhi" && result.RobotIntent == "" {
+		xiaozhi.WaitSelfControlDecision(1500 * time.Millisecond)
+		if intent, params, ok := xiaozhi.PeekMCPIntentQueued(); ok && intent != "" {
+			result.RobotIntent = intent
+			result.RobotIntentParams = params
+		}
+	}
+
 	// self.music.play found a song: its "found X" reply has been spoken, so
 	// close the WSS and play it (no relisten until the song ends).
 	if handled, resume := xiaozhi.StartWeatherFollowupAfterTurn(); handled {
@@ -488,6 +501,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 		}
 		xiaozhi.ArmAISelfControlDone(result.RobotIntent)
 		xiaozhi.MaybePlayHandsUpSFX(result.RobotIntent)
+		xiaozhi.MaybePlayLionDanceSFX(result.RobotIntent)
 		if result.RobotIntent == "intent_play_blackjack" {
 			xiaozhi.PrepareBlackjackSTT("after TTS dispatch")
 		}
@@ -507,6 +521,11 @@ func (strm *Streamer) runXiaozhiTurn() {
 		xiaozhi.ClearPendingMCPIntent("after TTS, delivered but RobotIntent empty")
 		xiaozhi.StopEngineMic()
 		log.Println("[Xiaozhi] self-control already delivered (RobotIntent race) — mic closed until manual wake:", intent)
+		return
+	}
+	if xiaozhi.SelfControlOwnsMic() {
+		xiaozhi.StopEngineMic()
+		log.Println("[Xiaozhi] self-control show active — mic closed until manual wake")
 		return
 	}
 
@@ -595,6 +614,24 @@ func (strm *Streamer) runXiaozhiTurn() {
 		return
 	}
 
+	// Xiaozhi TTS that stopped early is still a Xiaozhi turn. The acapela
+	// fallback sleeps 4s and then FakeTriggers, which opened the mic over the
+	// lion-dance show when StreamedAudio was cleared by the ALSA abort.
+	if cfg.TTSMode == "xiaozhi" {
+		if xiaozhi.SelfControlOwnsMic() || xiaozhi.LionDanceSFXPlaying() {
+			xiaozhi.StopEngineMic()
+			log.Println("[Xiaozhi] xiaozhi turn ended during self-control — mic closed until manual wake")
+			return
+		}
+		if (xiaozhi.ContinuousMode() || xiaozhi.StandHoldMode() || xiaozhi.AmbientHold() || xiaozhi.OpenMic()) && !xiaozhi.InBlackjackGameMode() &&
+			!result.EndConversation && xiaozhi.SessionAlive() {
+			xiaozhi.ReopenMicAfterChat("after xiaozhi turn")
+		} else {
+			xiaozhi.StopEngineMic()
+		}
+		return
+	}
+
 	// Fallback / tts_mode=acapela: KnowledgeGraph + Acapela speaks the text.
 	params := map[string]string{
 		"answer":      answerText,
@@ -615,7 +652,7 @@ func (strm *Streamer) runXiaozhiTurn() {
 		go func() {
 			// Rough wait for Acapela to finish speaking before relisten.
 			time.Sleep(4 * time.Second)
-			if !xiaozhi.SessionAlive() {
+			if !xiaozhi.SessionAlive() || xiaozhi.SelfControlOwnsMic() || xiaozhi.LionDanceSFXPlaying() {
 				return
 			}
 			xiaozhi.ReopenMicAfterChat("after acapela")

@@ -201,6 +201,7 @@ procloop:
 						// Same as other self-control actions: mic stays closed until
 						// the completion flag. A bang must not open a Xiaozhi listen.
 						log.Println("[Xiaozhi][Mic] hands-up round — ignore hotword (no blue mic)")
+						xiaozhi.StopEngineMic()
 						continue
 					} else if xiaozhi.BargeIn("wake_word_detected") {
 						if strm != nil {
@@ -210,7 +211,12 @@ procloop:
 							strm = nil
 						}
 					} else if xiaozhi.ShouldHoldHotword() {
+						// Engine already entered listen and played the ting. Dropping
+						// the Hotword without stop leaves that listen with no cloud
+						// turn: ~5s later getout/IDK, then relisten races and the mic
+						// stays up with no ListenStart (11:03 hang).
 						log.Println("[Xiaozhi][TTS] ignore hotword — speak in progress")
+						xiaozhi.StopEngineMic()
 						continue
 					} else if strm != nil {
 						// Expected in continuous mode: noaudio kept the Vector stream open.

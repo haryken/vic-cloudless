@@ -68,7 +68,8 @@ const (
 	alsaSmoothMaxSoftBytes = 48000 // ~1.5s cap
 	// One-shot intent clips are fully decoded before playback. The TTS cap
 	// drops the front and leaves only the tail, which is the wrong sound.
-	alsaSystemSFXMaxSoftBytes = 16 * 32000 // 16s @ 16kHz s16le mono
+	// Lion dance is 30s. A 16s cap drops the front of that clip and the music ends early.
+	alsaSystemSFXMaxSoftBytes = 35 * 32000 // 35s @ 16kHz s16le mono
 	// Whole clip is already in memory, so SFX does not need the TTS 960ms prefill.
 	alsaSystemSFXPrefillBytes = 6400 // 200ms
 	alsaSmoothPeriodBytes     = 2048       // one ALSA period (matches xiaozhi-play)

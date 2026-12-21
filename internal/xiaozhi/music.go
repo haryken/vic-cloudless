@@ -304,6 +304,21 @@ func runMusicDetect(text string) { runWakeDetect("[Xiaozhi][Music]", text) }
 
 // runWakeDetect reopens the WSS and sends listen/detect text; the reply TTS
 // plays and the normal continuous relisten opens the mic afterwards.
+// retryDetectWhenIdle sends "xong hành động" after a stray listen ends.
+// Dropping it left the lion show silent and the mic stuck until STT timeout.
+func retryDetectWhenIdle(tag, text string) {
+	deadline := time.Now().Add(45 * time.Second)
+	for IsBusy() && time.Now().Before(deadline) {
+		time.Sleep(150 * time.Millisecond)
+	}
+	if IsBusy() || MusicPlaying() || LionDanceShowActive() {
+		log.Printf("%s skip retry detect %q — still busy", tag, text)
+		return
+	}
+	log.Printf("%s retry detect %q after busy turn", tag, text)
+	runWakeDetect(tag, text)
+}
+
 func runWakeDetect(tag, text string) {
 	// Self-control completion must stay a short detect phrase.
 	// Xiaozhi drops or times out when listen/detect carries a long sentence.
@@ -316,6 +331,9 @@ func runWakeDetect(tag, text string) {
 	}
 	if IsBusy() {
 		log.Printf("%s skip detect %q — a turn is already active", tag, text)
+		if tag == intentDoneTag || tag == "[Weather]" {
+			go retryDetectWhenIdle(tag, text)
+		}
 		return
 	}
 	// Song-end detect runs only after watchMusic clears the hold. A face
