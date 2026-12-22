@@ -61,5 +61,21 @@
       "mua lan di"
     ],
     "requiresexact": false
+  },
+  {
+    "name": "intent_play_merry_christmas",
+    "keyphrases": [
+      "merry christmas",
+      "merry christmas song",
+      "christmas song",
+      "play christmas song",
+      "nhạc merry christmas",
+      "nhac merry christmas",
+      "hát merry christmas",
+      "hat merry christmas",
+      "bài hát giáng sinh",
+      "bai hat giang sinh"
+    ],
+    "requiresexact": false
   }
 ]

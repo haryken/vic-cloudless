@@ -1,34 +1,24 @@
 package xiaozhi
 
 import (
+	"fmt"
 	"log"
 	"os"
-	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
 )
 
 const handsUpSFXTag = "[HandsUp]"
 
-// Hands-up / dodge-gun EMO clips (16 kHz mono s16le), deployed next to cloudless.
-var handsUpSFXSearchDirs = []string{
-	"/anki/data/assets/cozmo_resources/cloudless/sfx/hands_up",
-	"/anki/data/assets/cozmo_resources/wireos-sfx/hands_up",
-	"/anki/data/assets/cozmo_resources/cloudless/wireos-sfx/hands_up",
-	"wireos-sfx/hands_up",
-	"build/sfx/hands_up",
-}
-
 const (
-	handsUpClipStart = "hands_up_start.pcm"
-	handsUpClipStay  = "hands_up_stay.pcm"
-	handsUpClipBang  = "hands_up_bang.pcm"
-	handsUpClipDodge = "hands_up_dodge.pcm"
+	handsUpAudioReqPath    = "/run/vic-cloud/hands-up-audio-req"
+	handsUpAudioStatusPath = "/run/vic-anim/hands-up-audio"
 )
 
 var (
-	handsUpSFXBusy  atomic.Bool
 	handsUpSFXArmed atomic.Bool
+	handsUpAudioSeq atomic.Int64
 )
 
 const handsUpRoundFlagPath = "/run/vic-cloud/hands-up-round"
@@ -52,166 +42,99 @@ func setHandsUpRoundFlag(on bool) {
 	_ = os.Remove(handsUpRoundFlagPath)
 }
 
-func findHandsUpClip(name string) (string, bool) {
-	for _, dir := range handsUpSFXSearchDirs {
-		p := filepath.Join(dir, name)
-		if st, err := os.Stat(p); err == nil && st.Size() > 0 {
-			return p, true
+func handsUpAudioStatus() (seq int, state, clip, playing string) {
+	data, err := os.ReadFile(handsUpAudioStatusPath)
+	if err != nil {
+		return 0, "", "", ""
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		switch {
+		case strings.HasPrefix(line, "seq="):
+			fmt.Sscanf(strings.TrimPrefix(line, "seq="), "%d", &seq)
+		case strings.HasPrefix(line, "state="):
+			state = strings.TrimPrefix(line, "state=")
+		case strings.HasPrefix(line, "clip="):
+			clip = strings.TrimPrefix(line, "clip=")
+		case strings.HasPrefix(line, "playing="):
+			playing = strings.TrimPrefix(line, "playing=")
 		}
 	}
-	return "", false
+	return seq, state, clip, playing
 }
 
-// PlayHandsUpSFX plays the EMO hands-up start clip (then stay) over ALSA / ExternalAudio.
-// Safe to call from Vosk or Xiaozhi MCP; runs async so the lift anim can start immediately.
-func PlayHandsUpSFX() {
-	go playHandsUpSFXAsync()
-}
-
+// HandsUpSFXPlaying is true while vic-anim still has a hands-up clip on the speaker.
 func HandsUpSFXPlaying() bool {
-	return handsUpSFXBusy.Load()
+	_, state, _, playing := handsUpAudioStatus()
+	return state == "playing" || playing != ""
 }
 
-// WaitHandsUpSFXStarted blocks until the dodge/bang player has opened.
-func WaitHandsUpSFXStarted(timeout time.Duration) {
+func writeHandsUpAudioReq(op, clip string) int {
+	seq := int(handsUpAudioSeq.Add(1))
+	_ = os.MkdirAll("/run/vic-cloud", 0775)
+	body := fmt.Sprintf("seq=%d\nop=%s\nclip=%s\n", seq, op, clip)
+	tmp := handsUpAudioReqPath + ".tmp"
+	if err := os.WriteFile(tmp, []byte(body), 0644); err != nil {
+		log.Println(handsUpSFXTag, "audio req:", err)
+		return seq
+	}
+	if err := os.Rename(tmp, handsUpAudioReqPath); err != nil {
+		log.Println(handsUpSFXTag, "audio req rename:", err)
+	}
+	return seq
+}
+
+func waitHandsUpAudio(seq int, state, clip string, timeout time.Duration) bool {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if AlsaActive() {
-			// Short SFX prefill is 200ms. Give the first period time to leave the FIFO.
-			time.Sleep(220 * time.Millisecond)
+		gotSeq, gotState, gotClip, _ := handsUpAudioStatus()
+		if gotSeq == seq && gotState == state && (clip == "" || gotClip == clip) {
+			return true
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	log.Printf("%s audio wait timeout seq=%d state=%s clip=%s", handsUpSFXTag, seq, state, clip)
+	return false
+}
+
+// prepareHandsUpAnimAudio asks vic-anim to scale and stage one clip before the visual starts.
+func prepareHandsUpAnimAudio(clip string) {
+	seq := writeHandsUpAudioReq("prepare", clip)
+	_ = waitHandsUpAudio(seq, "ready", clip, 3*time.Second)
+}
+
+// startHandsUpAnimAudio starts the prepared clip and waits until xiaozhi-play is running.
+func startHandsUpAnimAudio(clip string) {
+	seq := writeHandsUpAudioReq("start", clip)
+	_ = waitHandsUpAudio(seq, "playing", clip, 3*time.Second)
+}
+
+// kickHandsUpAnimAudio starts the prepared clip without waiting for the speaker.
+// Used on bang so OLED FX can begin in the same tick.
+func kickHandsUpAnimAudio(clip string) {
+	_ = writeHandsUpAudioReq("start", clip)
+}
+
+// stopHandsUpAnimAudio stops the clip vic-anim is playing for this round.
+func stopHandsUpAnimAudio() {
+	seq := writeHandsUpAudioReq("stop", "")
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(handsUpAudioStatusPath); err != nil {
+			return
+		}
+		gotSeq, _, _, _ := handsUpAudioStatus()
+		if gotSeq == seq && !HandsUpSFXPlaying() {
+			return
+		}
+		if !HandsUpSFXPlaying() {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 }
 
-// WaitHandsUpSFXIdle blocks until start/stay SFX finishes (or timeout).
-func WaitHandsUpSFXIdle(timeout time.Duration) {
-	deadline := time.Now().Add(timeout)
-	for handsUpSFXBusy.Load() && time.Now().Before(deadline) {
-		time.Sleep(40 * time.Millisecond)
-	}
-}
-
-func playHandsUpSFXAsync() {
-	handsUpSFXBusy.Store(true)
-	defer handsUpSFXBusy.Store(false)
-
-	startPath, ok := findHandsUpClip(handsUpClipStart)
-	if !ok {
-		log.Println(handsUpSFXTag, "SFX missing — deploy cloudless/sfx/hands_up/*.pcm")
-		return
-	}
-	stayPath, _ := findHandsUpClip(handsUpClipStay)
-
-	pcm, err := os.ReadFile(startPath)
-	if err != nil {
-		log.Println(handsUpSFXTag, "read start SFX:", err)
-		return
-	}
-	if stayPath != "" {
-		if stay, err2 := os.ReadFile(stayPath); err2 == nil {
-			pcm = append(pcm, stay...)
-		}
-	}
-	log.Printf("%s playing EMO SFX (%d bytes, ~%.1fs)", handsUpSFXTag, len(pcm), float64(len(pcm))/(16000*2))
-	if err := playOneShotPCM16k(pcm); err != nil {
-		log.Println(handsUpSFXTag, "play SFX:", err)
-	}
-}
-
-// PlayHandsUpClip plays one named hands_up PCM and waits until it finishes.
-func PlayHandsUpClip(name string) error {
-	path, ok := findHandsUpClip(name)
-	if !ok {
-		log.Println(handsUpSFXTag, "clip missing:", name)
-		return os.ErrNotExist
-	}
-	pcm, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	log.Printf("%s playing %s (%d bytes)", handsUpSFXTag, name, len(pcm))
-	return playOneShotPCM16k(pcm)
-}
-
-// PlayHandsUpClipAsync starts gun/dodge SFX without blocking the OLED timeline.
-func PlayHandsUpClipAsync(name string) {
-	go func() {
-		if err := PlayHandsUpClip(name); err != nil {
-			log.Println(handsUpSFXTag, "async play:", name, err)
-		}
-	}()
-}
-
-// playOneShotPCM16k plays a complete 16 kHz mono s16le buffer without Xiaozhi TTS framing.
-func playOneShotPCM16k(pcm []byte) error {
-	return playOneShotPCM16kTagged(pcm, handsUpSFXTag)
-}
-
-// playOneShotPCM16kTagged plays a complete 16 kHz mono s16le buffer without Xiaozhi TTS framing.
-func playOneShotPCM16kTagged(pcm []byte, tag string) error {
-	if len(pcm) == 0 {
-		return nil
-	}
-	// MM2 skips Wwise, so bake the same Robot_Vic_Volume curve other SFX use.
-	vol := readMasterVolume()
-	scale := masterVolumeSFXScale()
-	log.Printf("%s SFX master_volume=%d scale=%.3f", tag, vol, scale)
-	if scale <= 0 {
-		return nil
-	}
-	pcm = scalePCM16(pcm, scale)
-	if UseAlsaPlayback() {
-		// Wait out TTS / prior ALSA so StreamStart is not a no-op race
-		// ("alsa not started" right after tinyplay finished).
-		deadline := time.Now().Add(8 * time.Second)
-		for AlsaActive() && time.Now().Before(deadline) {
-			time.Sleep(40 * time.Millisecond)
-		}
-		if AlsaActive() {
-			AlsaCancel()
-			time.Sleep(80 * time.Millisecond)
-		}
-		time.Sleep(60 * time.Millisecond)
-		var err error
-		for attempt := 0; attempt < 4; attempt++ {
-			err = StreamStartSystemSFX()
-			if err == nil {
-				break
-			}
-			time.Sleep(time.Duration(80*(attempt+1)) * time.Millisecond)
-		}
-		if err != nil {
-			return err
-		}
-		gen := AlsaGeneration()
-		const chunk = 3200 // 100 ms
-		for i := 0; i < len(pcm); i += chunk {
-			end := i + chunk
-			if end > len(pcm) {
-				end = len(pcm)
-			}
-			if _, err := StreamAppend(pcm[i:end]); err != nil {
-				_ = StreamEndOwned(gen)
-				return err
-			}
-		}
-		return StreamEndOwned(gen)
-	}
-	if err := WritePCMFile(pcm); err != nil {
-		return err
-	}
-	if err := RequestExternalAudioPlay(); err != nil {
-		return err
-	}
-	ms := (len(pcm) * 1000) / (16000 * 2)
-	time.Sleep(time.Duration(ms+200) * time.Millisecond)
-	return nil
-}
-
-// MaybePlayHandsUpSFX triggers EMO audio when the hands-up intent is selected.
-// Safe to call more than once — only the first call in a round starts SFX.
+// MaybePlayHandsUpSFX marks the hands-up round. vic-anim plays start/stay when
+// anim_voice_hands_up_01 starts, and plays dodge/bang with the FX frames.
 func MaybePlayHandsUpSFX(intent string) {
 	if intent != "intent_play_hands_up" {
 		return
@@ -220,15 +143,19 @@ func MaybePlayHandsUpSFX(intent string) {
 		return
 	}
 	setHandsUpRoundFlag(true)
-	PlayHandsUpSFX()
-	// Decode hybrid during READY so bang is not blocked on PNG load.
+	// Decode hybrid + roll hit/miss + stage dodge PCM during READY.
 	PreloadHandsUpHybrid()
+	preselectDodgeGunOutcome()
 	// Fallback if IntentDone never arrives (resume off / missed tag).
 	ArmDodgeGunAfterReadyFallback()
 }
 
-// ResetHandsUpSFXGate allows the next hands-up round to play start/stay again.
+// ResetHandsUpSFXGate allows the next hands-up round to arm again.
 func ResetHandsUpSFXGate() {
+	stopHandsUpAnimAudio()
 	handsUpSFXArmed.Store(false)
+	dodgeGunOutcomeSet.Store(false)
+	dodgeGunDodgeReady.Store(false)
 	setHandsUpRoundFlag(false)
+	_ = os.Remove(handsUpAudioReqPath)
 }

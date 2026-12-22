@@ -761,6 +761,7 @@ func NoteMCPIntentQueued(intent string, params map[string]string) {
 	earlyDeliveredIntent = ""
 	earlyMu.Unlock()
 	maybeStartSelfControlNow(intent, params)
+	noteDetectActionQueued(intent)
 }
 
 // PeekMCPIntentQueued returns the queued tools/call intent without clearing it.

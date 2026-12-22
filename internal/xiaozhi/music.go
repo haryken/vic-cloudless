@@ -242,6 +242,7 @@ func StartPendingMusic(reason string) bool {
 	mus.playing = pb
 	mus.title = p.Track.Title
 	mus.mu.Unlock()
+	log.Printf("[Xiaozhi][Music] speaker %d Hz via /anki/bin/xiaozhi-music-play", p.Rate)
 	go watchMusic(pb, p.Track.Title)
 	return true
 }
@@ -311,7 +312,7 @@ func retryDetectWhenIdle(tag, text string) {
 	for IsBusy() && time.Now().Before(deadline) {
 		time.Sleep(150 * time.Millisecond)
 	}
-	if IsBusy() || MusicPlaying() || LionDanceShowActive() {
+	if IsBusy() || MusicPlaying() || LionDanceShowActive() || ChristmasShowActive() {
 		log.Printf("%s skip retry detect %q — still busy", tag, text)
 		return
 	}
@@ -343,6 +344,8 @@ func runWakeDetect(tag, text string) {
 		log.Printf("%s skip detect %q — music playing", tag, text)
 		return
 	}
+	beginDetectTurn()
+	defer endDetectTurn()
 	var result *TurnResult
 	var err error
 	for attempt := 1; attempt <= musicDetectTries; attempt++ {
@@ -389,11 +392,25 @@ func finishDetectTurn(tag string, result *TurnResult) {
 	if StartPendingMusic("after detect TTS") {
 		return
 	}
+	// A matched action during "xong hành động" or a livestream reply has no
+	// listen stream, so it stayed queued. Start it now instead of dropping it.
+	if startQueuedDetectAction() {
+		return
+	}
 	ClearPendingMCPIntent("detect done")
-	if result.EndConversation || !SessionAlive() || InBlackjackGameMode() ||
+	if result.EndConversation || InBlackjackGameMode() ||
 		(!ContinuousMode() && !StandHoldMode() && !AmbientHold() && !OpenMic()) {
 		log.Println(tag, "detect reply done — mic closed until Hey Vector")
 		return
+	}
+	// "xong hành động" must reopen continuous listen even if the server dropped
+	// the WSS during that TTS (close 1005). A real goodbye sets EndConversation.
+	if !SessionAlive() && tag != intentDoneTag {
+		log.Println(tag, "detect reply done — mic closed until Hey Vector")
+		return
+	}
+	if !SessionAlive() {
+		log.Println(tag, "detect reply done — WSS closed, reopen continuous mic")
 	}
 	time.Sleep(350 * time.Millisecond)
 	ReopenMicAfterChat("after detect reply")

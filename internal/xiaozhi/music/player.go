@@ -31,11 +31,12 @@ const (
 
 // PlayerCommand builds the process that reads raw mono s16le PCM from fifo.
 // MultiMedia2 (hw:0,1) is the same path Xiaozhi TTS uses; it accepts 44.1/48kHz.
-// Period must stay 1024: with -p 2048 the DSP consumes ~3-4x faster than real
-// time (sped-up, distorted music).
+// Use xiaozhi-music-play, not tinyplay: on this robot /usr/bin/tinyplay is a
+// copy of xiaozhi-play, which always opens 16 kHz and pitches 44.1 kHz songs
+// down. Period must stay 1024: with 2048 the DSP consumes ~3-4x faster than
+// real time (sped-up, distorted music).
 var PlayerCommand = func(fifo string, rate int) *exec.Cmd {
-	return exec.Command("tinyplay", fifo, "-D", "0", "-d", "1",
-		"-i", "raw", "-c", "1", "-r", strconv.Itoa(rate), "-p", "1024")
+	return exec.Command("/anki/bin/xiaozhi-music-play", fifo, strconv.Itoa(rate))
 }
 
 // Prepared is a found track whose stream is open and already decoding.
@@ -101,7 +102,7 @@ func Prepare(base, query string, timeout time.Duration) (*Prepared, error) {
 	}
 }
 
-// supportedRate: MultiMedia2 plays 44.1/48kHz; tinyplay hangs at 16kHz mono.
+// supportedRate: MultiMedia2 plays 44.1/48kHz; 16 kHz mono hangs on this path.
 var supportedRate = func(rate int) bool {
 	return rate == 44100 || rate == 48000
 }

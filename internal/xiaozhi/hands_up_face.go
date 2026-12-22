@@ -193,14 +193,38 @@ func playHybridFace(kind string) {
 		return
 	}
 	shatterAt := -1
-	bangLead := 3 // ~200ms, matching the short SFX prefill
+	// Prepare bang about 1s before the shatter frame. Tinymix restore is the slow part.
+	bangPrepareAt := -1
 	if kind == "hit" {
 		shatterAt = liveHitShatterAt
+		bangPrepareAt = shatterAt - 15
+		if bangPrepareAt < 0 {
+			bangPrepareAt = 0
+		}
 	}
 	clipStart := time.Now()
+	bangPrepared := make(chan struct{})
+	bangPrepareStarted := false
 	for i, rgb := range frames {
-		if shatterAt >= 0 && i == shatterAt-bangLead {
-			PlayHandsUpClipAsync(handsUpClipBang)
+		if bangPrepareAt >= 0 && i == bangPrepareAt {
+			bangPrepareStarted = true
+			go func() {
+				prepareHandsUpAnimAudio("bang")
+				close(bangPrepared)
+			}()
+		}
+		if shatterAt >= 0 && i == shatterAt {
+			// Hold the shatter frame until the bang player is running.
+			holdFrom := time.Now()
+			if bangPrepareStarted {
+				select {
+				case <-bangPrepared:
+				case <-time.After(3 * time.Second):
+					log.Println(dodgeGunTag, "bang prepare still running")
+				}
+			}
+			startHandsUpAnimAudio("bang")
+			clipStart = clipStart.Add(time.Since(holdFrom))
 		}
 		if i < len(poses) {
 			if err := writeFaceFxPose(poses[i]); err != nil {

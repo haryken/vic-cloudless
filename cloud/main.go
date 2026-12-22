@@ -119,6 +119,7 @@ func main() {
 		// Debug tinymix can leave RX* Digital Volume out of range (e.g. 330);
 		// that makes fireworks/intent SFX ignore Âm lượng hệ thống (Wwise).
 		xiaozhi.EnsureCodecGainsSane()
+		go xiaozhi.PreloadChristmasFx()
 	} else {
 		fmt.Println("loading vosk...")
 		vtr.InitVosk()

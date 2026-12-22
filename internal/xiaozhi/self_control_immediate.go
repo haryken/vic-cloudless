@@ -90,7 +90,7 @@ func WaitSelfControlDecision(timeout time.Duration) {
 // SelfControlOwnsMic is true when a show or an already-delivered action must
 // keep the listen mic closed.
 func SelfControlOwnsMic() bool {
-	if LionDanceShowActive() || HandsUpSFXPlaying() || HandsUpRoundActive() || DodgeGunBusy() {
+	if LionDanceShowActive() || ChristmasShowActive() || HandsUpSFXPlaying() || HandsUpRoundActive() || DodgeGunBusy() {
 		return true
 	}
 	if intent, _, ok := PeekMCPIntentQueued(); ok && MCPAlreadyDeliveredOnSameStream(intent) {
@@ -127,9 +127,13 @@ func maybeStartSelfControlNow(intent string, params map[string]string) {
 	}
 	// Detect replies such as "xong hành động" have no listen stream. The model
 	// may still call self.vector.stop. Cancelling here cuts that sentence and
-	// the mic reopens because playback looks idle.
+	// the mic reopens because playback looks idle. A real action is different:
+	// stop the detect reply and let finishDetectTurn start it on a fresh listen.
 	deliver := currentSelfControlDeliverer()
 	if deliver == nil {
+		if maybeStartDetectSelfControl(intent) {
+			return
+		}
 		log.Println("[Xiaozhi] immediate self-control has no stream yet:", intent)
 		return
 	}
@@ -140,9 +144,16 @@ func maybeStartSelfControlNow(intent string, params map[string]string) {
 	}
 	MaybePlayHandsUpSFX(intent)
 	MaybePlayLionDanceSFX(intent)
+	MaybePlayChristmasSFX(intent)
 	if !deliver(intent, params) {
 		if intent == lionDanceIntent {
 			ResetLionDanceSFXGate()
+		}
+		if intent == christmasIntent {
+			ResetChristmasSFXGate()
+		}
+		if intent == "intent_play_hands_up" {
+			ResetHandsUpSFXGate()
 		}
 		log.Println("[Xiaozhi] immediate self-control delivery failed:", intent)
 		return
@@ -170,11 +181,17 @@ func selfControlTurnShouldEnd() bool {
 	if weatherFollowupShouldEndTurn() {
 		return true
 	}
+	if detectActionEndTurn.Load() {
+		return true
+	}
 	return suppressedSelfControlEndTurn.Load() && SelfControlSpeechSuppressed()
 }
 
 func takeSelfControlEndTurn() bool {
 	if takeWeatherEndTurn() {
+		return true
+	}
+	if detectActionEndTurn.CompareAndSwap(true, false) {
 		return true
 	}
 	if !suppressedSelfControlEndTurn.Load() {
@@ -187,4 +204,5 @@ func takeSelfControlEndTurn() bool {
 func clearSelfControlEndTurn() {
 	clearWeatherEndTurn()
 	suppressedSelfControlEndTurn.Store(false)
+	detectActionEndTurn.Store(false)
 }

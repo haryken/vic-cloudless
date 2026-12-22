@@ -149,6 +149,7 @@ func watchIntentDone() {
 				ResetHandsUpSFXGate()
 			}
 			ResetLionDanceSFXGate()
+			ResetChristmasSFXGate()
 			log.Printf("%s got done %q — feature off, ignore", intentDoneTag, tag)
 			continue
 		}
@@ -168,6 +169,15 @@ func watchIntentDone() {
 			go func(doneTag string) {
 				WaitLionDanceSFXIdle(3 * time.Second)
 				ResetLionDanceSFXGate()
+				log.Printf("%s engine finished %q — detect %q", intentDoneTag, doneTag, IntentDoneDetectText)
+				runWakeDetect(intentDoneTag, IntentDoneDetectText)
+			}(tag)
+			continue
+		}
+		if armed == christmasIntent {
+			go func(doneTag string) {
+				WaitChristmasSFXIdle(8 * time.Second)
+				ResetChristmasSFXGate()
 				log.Printf("%s engine finished %q — detect %q", intentDoneTag, doneTag, IntentDoneDetectText)
 				runWakeDetect(intentDoneTag, IntentDoneDetectText)
 			}(tag)

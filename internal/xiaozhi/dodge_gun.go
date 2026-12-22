@@ -26,9 +26,11 @@ const (
 	dodgeGunTag = "[DodgeGun]"
 
 	DodgeGunAwaitTimeout = 5 * time.Second
-	// Short settle after READY so lift-motor thump is not counted as a bang.
-	DodgeGunMuteHead = 180 * time.Millisecond
-	// Speaker SFX / leftover TTS bleed is loud but a clap/bang is louder.
+	// Settle after READY: lift thump + ready SFX speaker bleed (makeup 8)
+	// used to trip bang immediately and fire FX before the user said "bằng".
+	DodgeGunMuteHead = 700 * time.Millisecond
+	// While hands-up PCM is still on the speaker, ignore bang entirely.
+	// (Anim also gates on _isSpeakerActive + ~400ms post-speaker quiet.)
 	BangAbsRMSDuringSFX = 5200.0
 
 	// BangAbsRMS: lowered so a normal "bằng" is easier to catch.
@@ -56,6 +58,11 @@ var (
 	dodgeGunFaceFn     func(rgb565 []byte, durationMs uint32) error
 
 	bangListenOn atomic.Bool
+
+	// Hit/miss is rolled when the round starts so bang → FX does not wait on RNG.
+	dodgeGunOutcomeHit atomic.Bool
+	dodgeGunOutcomeSet atomic.Bool
+	dodgeGunDodgeReady atomic.Bool
 )
 
 const (
@@ -121,6 +128,23 @@ func ArmDodgeGunAfterReadyFallback() {
 	}()
 }
 
+// preselectDodgeGunOutcome rolls hit/miss at round start and stages dodge PCM
+// during READY so a bang can start FX within a few milliseconds.
+func preselectDodgeGunOutcome() {
+	hit := rand.Intn(2) == 0
+	dodgeGunOutcomeHit.Store(hit)
+	dodgeGunOutcomeSet.Store(true)
+	dodgeGunDodgeReady.Store(false)
+	log.Printf("%s preselected hit=%v — staging dodge PCM during READY", dodgeGunTag, hit)
+	go func() {
+		// Let ready audio claim the speaker first, then stage dodge onto next.
+		time.Sleep(1200 * time.Millisecond)
+		prepareHandsUpAnimAudio("dodge")
+		dodgeGunDodgeReady.Store(true)
+		log.Printf("%s dodge PCM staged (hit=%v)", dodgeGunTag, hit)
+	}()
+}
+
 // NoteHandsUpReadyDone Phase 2: READY finished → await bang (not "xong hành động").
 // Returns true when IntentDone must NOT speak "xong hành động".
 func NoteHandsUpReadyDone(armedIntent, doneTag string) bool {
@@ -135,8 +159,12 @@ func NoteHandsUpReadyDone(armedIntent, doneTag string) bool {
 	if doneTag == "" || doneTag == handsUpCompleteTag {
 		return false
 	}
-	log.Printf("%s READY done (%q) — await bang (timeout %v, absRMS≥%.0f)",
-		dodgeGunTag, doneTag, DodgeGunAwaitTimeout, BangAbsRMS)
+	if !dodgeGunOutcomeSet.Load() {
+		preselectDodgeGunOutcome()
+	}
+	log.Printf("%s READY done (%q) — await bang (timeout %v, absRMS≥%.0f, preselected hit=%v, dodgeReady=%v)",
+		dodgeGunTag, doneTag, DodgeGunAwaitTimeout, BangAbsRMS,
+		dodgeGunOutcomeHit.Load(), dodgeGunDodgeReady.Load())
 	setDodgeGunPhase(dodgeGunAwaitBang)
 	_ = os.Remove(AISelfControlPendingPath)
 	clearArmedSelfControl()
@@ -146,8 +174,13 @@ func NoteHandsUpReadyDone(armedIntent, doneTag string) bool {
 	_ = os.MkdirAll("/run/vic-cloud", 0775)
 	_ = os.Remove(dodgeGunBangPath)
 	_ = os.WriteFile(dodgeGunAwaitBangPath, []byte("1"), 0644)
-	// Decode hybrid now so bang → OLED is immediate.
 	PreloadHandsUpHybrid()
+	if !dodgeGunDodgeReady.Load() {
+		go func() {
+			prepareHandsUpAnimAudio("dodge")
+			dodgeGunDodgeReady.Store(true)
+		}()
+	}
 	// Bang is detected by vic-anim on always-on wake-word PCM. Do not open a
 	// Xiaozhi listen / FakeTrigger — that is what flashed the blue mic.
 	go startBangFlagWait()
@@ -172,8 +205,10 @@ func startBangFlagWait() {
 	defer os.Remove(dodgeGunBangPath)
 	defer os.Remove(dodgeGunRMSPath)
 
+	// Poll the anim bang flag immediately. Do not block on tinymix Restore —
+	// that previously ate the first bang and delayed FX by several seconds.
 	log.Printf("%s listening for bang via anim flag (Xiaozhi mic stays closed)", dodgeGunTag)
-	RestoreSystemRXForIntent()
+	go RestoreSystemRXForIntent()
 
 	deadline := time.Now().Add(DodgeGunAwaitTimeout)
 	muteUntil := time.Now().Add(DodgeGunMuteHead)
@@ -194,10 +229,12 @@ func startBangFlagWait() {
 				heardMax = v
 			}
 		}
-		if time.Now().Before(muteUntil) {
-			// Drop lift-motor / residual SFX spikes written during the settle.
+		sfxPlaying := HandsUpSFXPlaying()
+		if sfxPlaying || time.Now().Before(muteUntil) {
+			// Drop lift-motor / ready-SFX bleed. Do not accept rms backup here —
+			// that path was firing hit/miss from the hands-up clip itself.
 			_ = os.Remove(dodgeGunBangPath)
-			time.Sleep(20 * time.Millisecond)
+			time.Sleep(10 * time.Millisecond)
 			continue
 		}
 		if data, err := os.ReadFile(dodgeGunBangPath); err == nil {
@@ -208,17 +245,17 @@ func startBangFlagWait() {
 			}
 			break
 		}
-		// Backup: anim writes current rms about every 50ms. A short bang can
-		// raise that sample even if the bang file is late.
+		// Backup only for a real spike after settle. Require the louder SFX
+		// floor so residual speaker echo cannot trip resolve alone.
 		if data, err := os.ReadFile(dodgeGunRMSPath); err == nil {
-			if v, err2 := parseBangCurrent(string(data)); err2 == nil && v >= BangAbsRMS {
+			if v, err2 := parseBangCurrent(string(data)); err2 == nil && v >= BangAbsRMSDuringSFX {
 				bang = true
 				reason = "bang"
 				peak = v
 				break
 			}
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(10 * time.Millisecond)
 	}
 	if peak <= 0 {
 		peak = heardMax
@@ -270,9 +307,13 @@ func resolveDodgeGun(heardBang bool, reason string, peak float64) {
 	if !atomic.CompareAndSwapInt32((*int32)(&dodgeGunState), int32(dodgeGunAwaitBang), int32(dodgeGunResolving)) {
 		return
 	}
-	hit := rand.Intn(2) == 0
-	log.Printf("%s resolve hit=%v heardBang=%v reason=%s peak=%.0f",
-		dodgeGunTag, hit, heardBang, reason, peak)
+	hit := dodgeGunOutcomeHit.Load()
+	if !dodgeGunOutcomeSet.Load() {
+		hit = rand.Intn(2) == 0
+	}
+	t0 := time.Now()
+	log.Printf("%s resolve hit=%v heardBang=%v reason=%s peak=%.0f dodgeReady=%v",
+		dodgeGunTag, hit, heardBang, reason, peak, dodgeGunDodgeReady.Load())
 	// Keep the live eyes on screen from the bang until the FX frames arrive.
 	// The first FX PNG is black except the gun; showing it as a full face
 	// blanks the eyes until overlay catches up.
@@ -281,23 +322,26 @@ func resolveDodgeGun(heardBang bool, reason string, peak float64) {
 	// covered by a blue mic, and so the next Hey Vector can start clean.
 	StopEngineMic()
 
+	faceKind := "hit"
+	if !hit {
+		faceKind = "miss"
+	}
+	// Kick the speaker without waiting. FX starts immediately — dodge PCM was
+	// staged during READY so fork should be the only remaining work.
+	kickHandsUpAnimAudio("dodge")
+
 	// Block bang-listen return until OLED FX finishes so OnIntent(noaudio) cannot
 	// FakeTrigger a full Xiaozhi turn (blue backpack) while PNGs were still loading.
 	faceDone := make(chan struct{})
 	go func() {
 		defer setDodgeGunPhase(dodgeGunIdle)
-		RestoreSystemRXForIntent()
+		defer dodgeGunOutcomeSet.Store(false)
+		defer dodgeGunDodgeReady.Store(false)
 		DisarmRelistenPending()
 
-		// Bang → dodge1 fly + dodge1 sound. Miss continues dodge1 (hụt).
-		// Hit then switches to gesture_gun shatter + bang sound.
-		faceKind := "hit"
-		if !hit {
-			faceKind = "miss"
-		}
-		// Picture starts now. Waiting for ALSA made the bullet appear about 2s late.
-		PlayHandsUpClipAsync(handsUpClipDodge)
+		log.Printf("%s FX start kind=%s after %v", dodgeGunTag, faceKind, time.Since(t0).Round(time.Millisecond))
 		playHybridFace(faceKind)
+		stopHandsUpAnimAudio()
 		close(faceDone)
 
 		if !hit {
