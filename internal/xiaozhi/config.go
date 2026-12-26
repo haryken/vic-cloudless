@@ -47,6 +47,9 @@ type Config struct {
 	StudentName string         `json:"student_name,omitempty"`
 	// FaceGreet sends the greeting detect when Vector sees a person arrive.
 	FaceGreet bool `json:"face_greet,omitempty"`
+	// FollowPerson is read by vic-engine. vic-cloud does not run follow.
+	// The field is kept here so SaveConfig does not drop follow_person from xiaozhi.json.
+	FollowPerson bool `json:"follow_person,omitempty"`
 	// FaceGreetEveryMin: minimum minutes between face greetings; unset = 5,
 	// 0 = no wait (greet whenever someone arrives and no chat is running).
 	FaceGreetEveryMin *int `json:"face_greet_every_min,omitempty"`
