@@ -152,16 +152,36 @@ func takeChristmasClip() (christmasClip, string, error) {
 	return clip, "disk", err
 }
 
-func writeChristmasPose(fr christmasPoseFrame) error {
+func christmasColorNear(a, b []int) bool {
+	if len(a) < 3 || len(b) < 3 {
+		return false
+	}
+	for i := 0; i < 3; i++ {
+		d := a[i] - b[i]
+		if d < 0 {
+			d = -d
+		}
+		if d > 8 {
+			return false
+		}
+	}
+	return true
+}
+
+func writeChristmasPose(fr christmasPoseFrame, keepSystemColor bool) error {
 	vis := func(v bool) int {
 		if v {
 			return 1
 		}
 		return 0
 	}
-	r, g, b := 0, 251, 254
-	if len(fr.Color) >= 3 {
-		r, g, b = fr.Color[0], fr.Color[1], fr.Color[2]
+	// Negative RGB tells vic-anim to keep the hue already set on the robot.
+	r, g, b := -1, -1, -1
+	if !keepSystemColor {
+		r, g, b = 0, 251, 254
+		if len(fr.Color) >= 3 {
+			r, g, b = fr.Color[0], fr.Color[1], fr.Color[2]
+		}
 	}
 	line := fmt.Sprintf("%.3f %.3f %.3f %d %.3f %.3f %.3f %d %d %d %d\n",
 		fr.Left.Ox, fr.Left.Oy, fr.Left.Squash, vis(fr.Left.Visible),
@@ -199,8 +219,11 @@ func playChristmasFace() {
 		log.Println("[Christmas] overlay dir:", err)
 		return
 	}
+	openingColor := []int(nil)
+	openingSystemColor := true
 	if len(clip.pose) > 0 {
-		if err := writeChristmasPose(clip.pose[0]); err != nil {
+		openingColor = clip.pose[0].Color
+		if err := writeChristmasPose(clip.pose[0], true); err != nil {
 			log.Println("[Christmas] pose:", err)
 			return
 		}
@@ -218,7 +241,12 @@ func playChristmasFace() {
 			return
 		}
 		if i < len(clip.pose) {
-			if err := writeChristmasPose(clip.pose[i]); err != nil {
+			// The clip opens on cyan for about 5 seconds. Keep the robot's
+			// current eye color until that opening color actually changes.
+			if openingSystemColor && !christmasColorNear(clip.pose[i].Color, openingColor) {
+				openingSystemColor = false
+			}
+			if err := writeChristmasPose(clip.pose[i], openingSystemColor); err != nil {
 				log.Println("[Christmas] pose:", err)
 				return
 			}

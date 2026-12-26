@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/digital-dream-labs/vector-cloud/internal/log"
@@ -599,9 +600,10 @@ func SessionAlive() bool {
 }
 
 // BargeIn interrupts the current Xiaozhi turn/playback like xiaozhi-esp32 AbortSpeaking:
-// send abort on the open WSS (same session), cancel the turn, stop ExternalAudio,
-// wait briefly for the speaker to go idle, then return so a new listen can start.
-// The WSS session is kept open.
+// send abort on the open WSS, cancel the turn, stop ExternalAudio,
+// wait briefly for the speaker to go idle, then drop that socket so the next
+// listen dials a fresh session. Reusing the aborted session left the server
+// silent for the whole listen and the following STT wait.
 //
 // If only an idle persistent session exists (continuous mode between rounds), this is a
 // no-op: sending abort then would make the server close the socket and the next listen
@@ -644,16 +646,15 @@ func BargeIn(reason string) bool {
 	}
 
 	log.Println("[Xiaozhi] barge-in:", reason, "session:", ActiveSessionID())
+	// The listen that follows this abort must not reuse the aborted session.
+	// Reusing it uploaded a full utterance and the server never returned STT.
+	bargeInFreshListen.Store(true)
 
 	if client != nil && client.Alive() {
 		client.DiscardStaleReply()
 		if err := client.SendAbortSpeaking(reason); err != nil {
 			log.Println("[Xiaozhi] abort send:", err)
-			// Socket is dead — drop it so the next listen dials fresh.
-			InvalidateSession("abort_failed")
 		}
-	} else if client != nil {
-		InvalidateSession("dead_on_bargein")
 	}
 	if cancel != nil {
 		cancel()
@@ -690,7 +691,32 @@ func BargeIn(reason string) bool {
 
 	// Small settle so the mic does not capture residual speaker audio.
 	time.Sleep(120 * time.Millisecond)
+	// Drop the aborted socket without ending ambient / open-mic holds.
+	// The next listen dials a fresh session; reusing the aborted one left
+	// the server silent until the mic closed and the STT wait expired.
+	dropSessionAfterBargeIn()
 	return true
+}
+
+// bargeInFreshListen is set by BargeIn and consumed by the next mic listen.
+var bargeInFreshListen atomic.Bool
+
+func consumeBargeInFreshListen() bool {
+	return bargeInFreshListen.Swap(false)
+}
+
+func dropSessionAfterBargeIn() {
+	sess.mu.Lock()
+	defer sess.mu.Unlock()
+	if sess.client == nil {
+		return
+	}
+	sid := sess.client.SessionID()
+	stopMCPPumpLocked()
+	_ = sess.client.SendGoodbye()
+	sess.client.Close()
+	sess.client = nil
+	log.Println("[Xiaozhi] closed WSS session:", sid, "reason: barge_in")
 }
 
 // ClearCancelFlags removes barge-in cancel markers (both runtime paths).

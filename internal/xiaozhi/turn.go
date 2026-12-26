@@ -209,6 +209,12 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 		if audioSendCount < 150 {
 			sttTimeout = 8 * time.Second
 		}
+		// A listen right after barge-in used to sit through the full STT wait
+		// when the aborted session never answered. Fresh session should reply
+		// during capture; if it does not, fail fast instead of freezing ~30s.
+		if consumeBargeInFreshListen() && sttTimeout > 5*time.Second {
+			sttTimeout = 5 * time.Second
+		}
 		sttTimer := time.NewTimer(sttTimeout)
 		defer sttTimer.Stop()
 		sttWaitStart := time.Now()
