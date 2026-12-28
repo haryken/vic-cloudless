@@ -5,6 +5,7 @@ package music
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -29,14 +30,38 @@ const (
 	playerOpenTimeout = 3 * time.Second
 )
 
+// tinyplayPath is the stock speaker player already in the firmware image.
+// Music only passes arguments to this binary. It does not replace or rewrite
+// /usr/bin/tinyplay, so TTS and other callers keep the same player file.
+const tinyplayPath = "/usr/bin/tinyplay"
+
 // PlayerCommand builds the process that reads raw mono s16le PCM from fifo.
-// MultiMedia2 (hw:0,1) is the same path Xiaozhi TTS uses; it accepts 44.1/48kHz.
-// Use xiaozhi-music-play, not tinyplay: on this robot /usr/bin/tinyplay is a
-// copy of xiaozhi-play, which always opens 16 kHz and pitches 44.1 kHz songs
-// down. Period must stay 1024: with 2048 the DSP consumes ~3-4x faster than
-// real time (sped-up, distorted music).
+// MultiMedia2 (hw:0,1) accepts the song rate, usually 44.1 or 48 kHz.
+// -r is the song rate so playback stays at the original pitch and speed.
+// Do not pass -n or -b: this robot's tinyplay rejects both.
+// Period must stay 1024: with -p 2048 the DSP consumes ~3-4x faster than real
+// time (sped-up, distorted music).
 var PlayerCommand = func(fifo string, rate int) *exec.Cmd {
-	return exec.Command("/anki/bin/xiaozhi-music-play", fifo, strconv.Itoa(rate))
+	return exec.Command(tinyplayPath, fifo, "-D", "0", "-d", "1",
+		"-i", "raw", "-c", "1", "-r", strconv.Itoa(rate), "-p", "1024")
+}
+
+// errSpeechTinyplay means /usr/bin/tinyplay was replaced by the 16 kHz speech
+// player. Playing 44.1 kHz music through that binary slows and pitches it down.
+var errSpeechTinyplay = errors.New("/usr/bin/tinyplay is the 16 kHz speech player")
+
+func rejectSpeechTinyplay(cmd *exec.Cmd) error {
+	if cmd == nil || len(cmd.Args) == 0 || cmd.Args[0] != tinyplayPath {
+		return nil
+	}
+	data, err := os.ReadFile(tinyplayPath)
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(data, []byte("xiaozhi-play")) {
+		return errSpeechTinyplay
+	}
+	return nil
 }
 
 // Prepared is a found track whose stream is open and already decoding.
@@ -166,6 +191,11 @@ func (p *Prepared) Play(fifo string) (*Playback, error) {
 		return nil, fmt.Errorf("mkfifo: %w", err)
 	}
 	cmd := PlayerCommand(fifo, p.Rate)
+	if err := rejectSpeechTinyplay(cmd); err != nil {
+		_ = os.Remove(fifo)
+		p.Discard()
+		return nil, fmt.Errorf("start player: %w", err)
+	}
 	if err := cmd.Start(); err != nil {
 		_ = os.Remove(fifo)
 		p.Discard()

@@ -474,6 +474,18 @@ func (p *Process) writeResponse(response *cloud.Message) {
 	}
 }
 
+// DeliverIntent sends a cloud intent to the engine without opening a listen stream.
+// Quick-action buttons use the same result path as a voice command.
+func (p *Process) DeliverIntent(intent, paramsJSON string) {
+	if paramsJSON == "" {
+		paramsJSON = "{}\n"
+	}
+	p.writeResponse(cloud.NewMessageWithResult(&cloud.IntentResult{
+		Intent:     intent,
+		Parameters: paramsJSON,
+	}))
+}
+
 func (p *Process) signalMicStop() {
 	p.writeMic(cloud.NewMessageWithStopSignal(&cloud.Void{}))
 }

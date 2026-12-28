@@ -11,7 +11,9 @@
       "còi xe",
       "coi xe",
       "làm xe cứu hỏa",
-      "lam xe cuu hoa"
+      "lam xe cuu hoa",
+      "be a fire truck",
+      "be a firetruck"
     ],
     "requiresexact": false
   },
@@ -75,6 +77,274 @@
       "hat merry christmas",
       "bài hát giáng sinh",
       "bai hat giang sinh"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_roll_dice",
+    "keyphrases": [
+      "roll the dice",
+      "roll dice",
+      "dice",
+      "xuc xac",
+      "do xuc xac"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_flip_coin",
+    "keyphrases": [
+      "flip a coin",
+      "flip coin",
+      "coin flip",
+      "tung dong xu",
+      "sap ngua"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_rock_paper_scissors",
+    "keyphrases": [
+      "rock paper scissors",
+      "rock paper",
+      "oan tu ti"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_high_five",
+    "keyphrases": [
+      "high five",
+      "highfive",
+      "dap tay"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_count_to_ten",
+    "keyphrases": [
+      "count to ten",
+      "count to 10",
+      "dem den muoi"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_magic_8_ball",
+    "keyphrases": [
+      "magic 8 ball",
+      "magic eight ball",
+      "eight ball",
+      "qua cau"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_staring_contest",
+    "keyphrases": [
+      "staring contest",
+      "stare contest",
+      "thi nhin"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_play_dead",
+    "keyphrases": [
+      "play dead",
+      "gia chet"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_beatbox",
+    "keyphrases": [
+      "beatbox",
+      "beat box"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_laser",
+    "keyphrases": [
+      "play with the laser",
+      "laser chase",
+      "chase the laser",
+      "laser"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_come_to_hand",
+    "keyphrases": [
+      "come to my hand",
+      "come to hand",
+      "lai tay toi"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_hide_and_seek",
+    "keyphrases": [
+      "hide and seek",
+      "tron tim"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_cheer",
+    "keyphrases": [
+      "cheer for me",
+      "cheer me",
+      "co vu"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_birthday",
+    "keyphrases": [
+      "happy birthday",
+      "it's my birthday",
+      "sinh nhat"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_freeze",
+    "keyphrases": [
+      "freeze",
+      "stand still",
+      "dung im"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_kiss",
+    "keyphrases": [
+      "give me a kiss",
+      "kiss me",
+      "kiss"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_bless_you",
+    "keyphrases": [
+      "bless you"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_boo",
+    "keyphrases": [
+      "boo"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_animal_dog",
+    "keyphrases": [
+      "be a dog",
+      "bark",
+      "sua di"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_animal_cat",
+    "keyphrases": [
+      "be a cat",
+      "meow",
+      "keu meo"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_animal",
+    "keyphrases": [
+      "do an animal",
+      "animal impression",
+      "gia dong vat"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_workout",
+    "keyphrases": [
+      "let's work out",
+      "work out",
+      "workout",
+      "tap the duc"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_snack",
+    "keyphrases": [
+      "have a snack",
+      "are you hungry",
+      "snack",
+      "an nhe"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_goodnight_everyone",
+    "keyphrases": [
+      "goodnight everyone",
+      "good night everyone",
+      "chuc moi nguoi ngu ngon"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_reminder_bell",
+    "keyphrases": [
+      "reminder",
+      "remind me",
+      "chuong nhac"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_wild_west",
+    "keyphrases": [
+      "how does the wild west sound",
+      "wild west",
+      "mien tay",
+      "huyt sao mien tay"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_f1",
+    "keyphrases": [
+      "how does formula one sound",
+      "formula one",
+      "formula 1",
+      "f1",
+      "cong thuc mot"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_how_bad",
+    "keyphrases": [
+      "how bad are you",
+      "how bad are you vector",
+      "may xau the nao",
+      "toi xau the nao"
+    ],
+    "requiresexact": false
+  },
+  {
+    "name": "intent_wally_selfdestruct",
+    "keyphrases": [
+      "initiate self-destruct",
+      "initiate self destruct",
+      "self-destruct",
+      "self destruct",
+      "tu huy"
     ],
     "requiresexact": false
   }

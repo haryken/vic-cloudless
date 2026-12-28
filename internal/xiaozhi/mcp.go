@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -311,6 +312,15 @@ func ToolDefs(cfg Config) []map[string]interface{} {
 	if clockSelfControlEnabled() {
 		tools = append(tools, clockToolDef())
 	}
+	tools = append(tools, toolDef("self.vector.set_timer",
+		"Set a Vector timer / reminder. Call for đặt giờ / hẹn giờ / nhắc tôi / set a timer / remind me in N minutes. duration_seconds is the length in seconds.",
+		map[string]interface{}{
+			"duration_seconds": map[string]interface{}{
+				"type":        "integer",
+				"description": "Timer length in seconds, e.g. 300 for 5 minutes",
+			},
+		},
+		[]string{"duration_seconds"}))
 	return tools
 }
 
@@ -591,6 +601,9 @@ func ExecuteTool(toolName string, args map[string]interface{}) ToolOutcome {
 	case "self.vector.what_time":
 		text, intent, params, isError = handleClockTool()
 
+	case "self.vector.set_timer":
+		text, intent, params, isError = handleSetTimerTool(args)
+
 	case "self.vector.action":
 		action, _ := args["action"].(string)
 		action = strings.TrimSpace(strings.ToLower(action))
@@ -688,10 +701,39 @@ var vectorActions = []vectorActionDef{
 	{ID: "keepaway", Intent: "intent_play_keepaway", Hint: "keep away / keepaway / giữ cube / chơi keep away (cần cube)"},
 	{ID: "blackjack", Intent: "intent_play_blackjack", Hint: "blackjack"},
 	{ID: "do_a_trick", Intent: "intent_play_anytrick", Hint: "do a trick"},
-	{ID: "firetruck", Intent: "intent_play_firetruck", Hint: "firetruck / xe cứu hỏa / còi xe / siren"},
+	{ID: "firetruck", Intent: "intent_play_firetruck", Hint: "be a fire truck / firetruck / xe cứu hỏa / còi xe / siren"},
 	{ID: "hands_up", Intent: "intent_play_hands_up", Hint: "put your hands up / hands up / hand up / giơ tay lên / né đạn / dodge gun"},
 	{ID: "lion_dance", Intent: "intent_play_lion_dance", Hint: "lion dance / múa lân / múa lân đi"},
 	{ID: "merry_christmas", Intent: "intent_play_merry_christmas", Hint: "merry christmas / nhạc merry christmas / christmas song / bài hát giáng sinh"},
+	{ID: "roll_dice", Intent: "intent_wally_roll_dice", Hint: "roll dice / đổ xúc xắc / xúc xắc"},
+	{ID: "flip_coin", Intent: "intent_wally_flip_coin", Hint: "flip a coin / tung đồng xu / sấp ngửa"},
+	{ID: "rock_paper_scissors", Intent: "intent_wally_rock_paper_scissors", Hint: "rock paper scissors / oẳn tù tì"},
+	{ID: "high_five", Intent: "intent_wally_high_five", Hint: "high five / đập tay"},
+	{ID: "count_to_ten", Intent: "intent_wally_count_to_ten", Hint: "count to ten / đếm đến mười"},
+	{ID: "magic_8_ball", Intent: "intent_wally_magic_8_ball", Hint: "magic 8 ball / quả cầu tiên tri"},
+	{ID: "staring_contest", Intent: "intent_wally_staring_contest", Hint: "staring contest / thi nhìn"},
+	{ID: "play_dead", Intent: "intent_wally_play_dead", Hint: "play dead / giả chết"},
+	{ID: "beatbox", Intent: "intent_wally_beatbox", Hint: "beatbox"},
+	{ID: "laser", Intent: "intent_wally_laser", Hint: "laser / chơi laser / đuổi laser"},
+	{ID: "come_to_hand", Intent: "intent_wally_come_to_hand", Hint: "come to my hand / lại tay tôi"},
+	{ID: "hide_and_seek", Intent: "intent_wally_hide_and_seek", Hint: "hide and seek / trốn tìm"},
+	{ID: "cheer", Intent: "intent_wally_cheer", Hint: "cheer for me / cổ vũ"},
+	{ID: "birthday", Intent: "intent_wally_birthday", Hint: "it's my birthday / happy birthday / sinh nhật"},
+	{ID: "freeze", Intent: "intent_wally_freeze", Hint: "freeze / đứng im"},
+	{ID: "kiss", Intent: "intent_wally_kiss", Hint: "give me a kiss / kiss / hôn"},
+	{ID: "bless_you", Intent: "intent_wally_bless_you", Hint: "bless you"},
+	{ID: "boo", Intent: "intent_wally_boo", Hint: "boo / hú"},
+	{ID: "animal_dog", Intent: "intent_wally_animal_dog", Hint: "be a dog / bark / sủa"},
+	{ID: "animal_cat", Intent: "intent_wally_animal_cat", Hint: "be a cat / meow / kêu meo"},
+	{ID: "animal", Intent: "intent_wally_animal", Hint: "do an animal / animal impression / giả động vật"},
+	{ID: "workout", Intent: "intent_wally_workout", Hint: "let's work out / workout / tập thể dục"},
+	{ID: "snack", Intent: "intent_wally_snack", Hint: "are you hungry / snack / ăn nhẹ / đói"},
+	{ID: "goodnight_everyone", Intent: "intent_wally_goodnight_everyone", Hint: "goodnight everyone / chúc mọi người ngủ ngon"},
+	{ID: "reminder_bell", Intent: "intent_wally_reminder_bell", Hint: "reminder bell / chuông nhắc"},
+	{ID: "wild_west", Intent: "intent_wally_wild_west", Hint: "how does the wild west sound / wild west / miền tây / huýt sáo miền tây"},
+	{ID: "formula_one", Intent: "intent_wally_f1", Hint: "how does formula one sound / formula one / F1 / công thức 1"},
+	{ID: "how_bad", Intent: "intent_wally_how_bad", Hint: "how bad are you / mày xấu thế nào / tôi xấu thế nào"},
+	{ID: "self_destruct", Intent: "intent_wally_selfdestruct", Hint: "initiate self-destruct / self-destruct / tự hủy"},
 	{ID: "dodge_gun", Intent: "intent_play_hands_up", Hint: "alias of hands_up — giơ tay né đạn"},
 	{ID: "good_robot", Intent: "intent_imperative_praise", Hint: "praise / giỏi quá"},
 	{ID: "bad_robot", Intent: "intent_imperative_abuse", Hint: "scold / bad robot"},
@@ -800,7 +842,8 @@ func vectorActionToolDescription() string {
 	}
 	b.WriteString(strings.Join(parts, "; "))
 	b.WriteString(". ALWAYS call this tool when the user asks Vector to do a physical action ")
-	b.WriteString("(dance, sing/hát, fireworks/pháo hoa, firetruck/xe cứu hỏa, hands_up/giơ tay lên/né đạn, lion_dance/múa lân, merry_christmas/nhạc merry christmas, go home, sleep, look at me, fistbump, move, play, greetings). ")
+	b.WriteString("(dance, sing/hát, fireworks/pháo hoa, firetruck/xe cứu hỏa, hands_up/giơ tay lên/né đạn, lion_dance/múa lân, merry_christmas/nhạc merry christmas, roll_dice, flip_coin, rock_paper_scissors, high_five, laser, come_to_hand, go home, sleep, look at me, fistbump, move, play, greetings). ")
+	b.WriteString("For a timer or reminder with a duration, call self.vector.set_timer instead of only chatting. ")
 	b.WriteString("Do NOT only describe the action in chat — invoke the tool. ")
 	b.WriteString("happy_holidays is only a short holiday greeting. merry christmas / nhạc merry christmas / christmas song must use merry_christmas. ")
 	b.WriteString("Examples: fireworks → fireworks; firetruck/xe cứu hỏa → firetruck; hands up/giơ tay lên → hands_up; lion dance/múa lân → lion_dance; merry christmas / nhạc merry christmas → merry_christmas; sing/hát → sing; dance → dance; go home → go_home; ")
@@ -847,6 +890,28 @@ func EncodeIntentParamsJSON(params map[string]string) string {
 		return "{}\n"
 	}
 	return string(b) + "\n"
+}
+
+func handleSetTimerTool(args map[string]interface{}) (text string, intent string, params map[string]string, isError bool) {
+	secs := 0
+	switch v := args["duration_seconds"].(type) {
+	case float64:
+		secs = int(v)
+	case int:
+		secs = v
+	case string:
+		secs, _ = strconv.Atoi(strings.TrimSpace(v))
+	}
+	if secs <= 0 {
+		return `{"error":"duration_seconds must be a positive number of seconds"}`, "", nil, true
+	}
+	if secs > 24*3600 {
+		secs = 24 * 3600
+	}
+	return fmt.Sprintf(`{"status":"ok","action":"set_timer","intent":"intent_clock_settimer_extend","timer_duration":%d}`, secs),
+		"intent_clock_settimer_extend",
+		map[string]string{"timer_duration": strconv.Itoa(secs)},
+		false
 }
 
 // unwrapSummaryText prefers {"text":"..."} wrappers from wired game summary APIs.

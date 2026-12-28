@@ -242,7 +242,7 @@ func StartPendingMusic(reason string) bool {
 	mus.playing = pb
 	mus.title = p.Track.Title
 	mus.mu.Unlock()
-	log.Printf("[Xiaozhi][Music] speaker %d Hz via /anki/bin/xiaozhi-music-play", p.Rate)
+	log.Printf("[Xiaozhi][Music] speaker %d Hz via /usr/bin/tinyplay", p.Rate)
 	go watchMusic(pb, p.Track.Title)
 	return true
 }

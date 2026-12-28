@@ -193,6 +193,7 @@ func main() {
 		process.AddTestReceiver(testRecv)
 	}
 	process.AddIntentWriter(&voice.IPCMsgSender{Conn: aiSock})
+	startQuickIntentServer(process)
 	voiceOpts := []voice.Option{voice.WithChunkMs(120), voice.WithSaveAudio(true)}
 	var options []cloudproc.Option
 	options = append(options, platformOpts...)

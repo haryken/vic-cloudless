@@ -213,6 +213,19 @@ func usePlayerCat(t *testing.T, out string) {
 	t.Cleanup(func() { PlayerCommand = old })
 }
 
+func TestPlayerCommandUsesStockTinyplayAtSongRate(t *testing.T) {
+	cmd := PlayerCommand("/run/vic-cloud/xiaozhi_music.fifo", 44100)
+	want := []string{"/usr/bin/tinyplay", "/run/vic-cloud/xiaozhi_music.fifo", "-D", "0", "-d", "1", "-i", "raw", "-c", "1", "-r", "44100", "-p", "1024"}
+	if strings.Join(cmd.Args, " ") != strings.Join(want, " ") {
+		t.Fatalf("args = %q, want %q", cmd.Args, want)
+	}
+	for _, arg := range cmd.Args {
+		if arg == "-n" || arg == "-b" || arg == "16000" {
+			t.Fatalf("music player must not force speech settings: %q", cmd.Args)
+		}
+	}
+}
+
 func TestPrepareAndPlayWholeTrack(t *testing.T) {
 	mp3 := readFixture(t)
 	want, wantRate := decodeAll(t, bytes.NewReader(mp3))
