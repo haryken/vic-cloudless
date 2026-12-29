@@ -143,17 +143,17 @@ func oaiInstructions(ocfg OpenAIConfig, memory []oaiExchange) string {
 
 // oaiSpeaker streams 16 kHz PCM to Vector's speaker for one turn.
 type oaiSpeaker struct {
-	started           bool
-	ended             bool
-	failed            bool
-	capped            bool
-	bytes             int
-	startedAt         time.Time
-	prefillBytes      int
-	prefillWait       time.Duration
-	holdConfirmation  bool
-	held              []byte
-	gen               uint64
+	started          bool
+	ended            bool
+	failed           bool
+	capped           bool
+	bytes            int
+	startedAt        time.Time
+	prefillBytes     int
+	prefillWait      time.Duration
+	holdConfirmation bool
+	held             []byte
+	gen              uint64
 }
 
 var errSpeakerCapped = errors.New("speaker pcm cap")
@@ -256,7 +256,8 @@ func oaiCapture(ctx context.Context, up listenvad.Uplink, audio <-chan []byte, e
 	if tune.muteHead > mute {
 		mute = tune.muteHead
 	}
-	res, err := listenvad.Capture(ctx, up, audio, listenvad.Options{
+	mic, releaseMic := btMicStream(audio)
+	res, err := listenvad.Capture(ctx, up, mic, listenvad.Options{
 		NoSpeech:      tune.noSpeech,
 		MaxListen:     tune.maxListen,
 		MicWait:       12 * time.Second,
@@ -272,6 +273,7 @@ func oaiCapture(ctx context.Context, up listenvad.Uplink, audio <-chan []byte, e
 			log.Println("[OpenAI][Mic] first uplink frame")
 		},
 	})
+	releaseMic()
 	switch {
 	case errors.Is(err, listenvad.ErrSilencePrompt):
 		MarkMicListenEnded()
@@ -354,6 +356,7 @@ func runOpenAITurn(audioStream <-chan []byte, cfg Config, afterSTT func(stt stri
 
 	if detectText == "" {
 		StopMusic("new listen")
+		defer beginBTMic().close()
 	}
 	// A new user turn must be allowed to speak. The previous self-control
 	// turn may still have descriptive audio suppressed.

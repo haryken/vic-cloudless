@@ -89,9 +89,12 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 	forceClose := false
 	endConversation := false
 
+	var headset *btMic
 	if detectText == "" {
 		// Any new listen owns the speaker (also covers wakes not seen as hotword).
 		StopMusic("new listen")
+		headset = beginBTMic()
+		defer headset.close()
 	}
 
 	// tools/list is answered once per session: drop it if the music source
@@ -186,11 +189,13 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 
 		var capture micCapture
 		var capErr error
+		mic, releaseMic := headset.stream(audioStream)
 		if VADListenMode(cfg) {
-			capture, capErr = captureVAD(turnCtx, client, audioStream, enc, encErr)
+			capture, capErr = captureVAD(turnCtx, client, mic, enc, encErr)
 		} else {
-			capture, capErr = captureFixed(turnCtx, client, audioStream, enc, encErr)
+			capture, capErr = captureFixed(turnCtx, client, mic, enc, encErr)
 		}
+		releaseMic()
 		if capErr != nil {
 			forceClose = capture.forceClose
 			return nil, capErr
