@@ -300,6 +300,7 @@ func ToolDefs(cfg Config) []map[string]interface{} {
 			"REQUIRED to summarize Go 9×9 / cờ vây. ALWAYS call before answering about that game.",
 			nil, nil),
 	}
+	tools = append(tools, bluetoothToolDefs()...)
 	if MusicToolsEnabled(cfg) {
 		tools = append(tools, musicToolDefs()...)
 	}
@@ -632,6 +633,10 @@ func ExecuteTool(toolName string, args map[string]interface{}) ToolOutcome {
 		text = `{"status":"ok","intent":"intent_play_fistbump"}`
 
 	default:
+		if isBluetoothTool(toolName) {
+			text, isError = handleBluetoothTool(toolName, args)
+			break
+		}
 		if kind := courseToolKind(toolName); kind != "" {
 			text, isError = handleCourseTool(kind, args)
 			break

@@ -489,6 +489,10 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 					log.Println("[Xiaozhi][TTS] ignoring stop while self.music.play is searching")
 					continue
 				}
+				if btToolInFlight.Load() {
+					log.Println("[Xiaozhi][TTS] ignoring stop while a Bluetooth tool is running")
+					continue
+				}
 				// Stale stop from a prior truncated TTS (arrived after SendText).
 				if audioFrames == 0 && !sawTTSStart {
 					log.Println("[Xiaozhi][TTS] ignoring stale stop (no start/audio yet)")
@@ -803,6 +807,9 @@ func runTurn(ctx context.Context, audioStream <-chan []byte, cfg Config, afterST
 			// self.music.play blocks the server while it searches (up to ~10s);
 			// don't count that as the server going silent.
 			if MusicToolHoldsTurn(ttsIdleGap) {
+				continue
+			}
+			if bluetoothToolHoldsTurn(lastTTSActivity, ttsIdleGap) {
 				continue
 			}
 			if !ttsStarted {
