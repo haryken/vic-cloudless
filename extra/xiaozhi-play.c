@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
@@ -40,7 +41,9 @@ static int WriteAll(int fd, const void* buf, size_t len) {
 	const unsigned char* in = (const unsigned char*)buf;
 	size_t sent = 0;
 	while (sent < len) {
-		ssize_t n = write(fd, in + sent, len - sent);
+		ssize_t n = send(fd, in + sent, len - sent, MSG_NOSIGNAL);
+		if (n < 0 && errno == EINTR)
+			continue;
 		if (n <= 0)
 			return -1;
 		sent += (size_t)n;
@@ -56,9 +59,12 @@ static int OpenBluetooth(void) {
 	memset(&addr, 0, sizeof(addr));
 	addr.sun_family = AF_UNIX;
 	strncpy(addr.sun_path, kPcmPath, sizeof(addr.sun_path) - 1);
+	struct timeval timeout = {1, 0};
+	setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 	if (connect(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+		int stalled = errno == EAGAIN || errno == EWOULDBLOCK;
 		close(fd);
-		return -1;
+		return stalled ? -2 : -1;
 	}
 	int sndbuf = 8192;
 	setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof(sndbuf));
@@ -71,7 +77,7 @@ static int OpenBluetooth(void) {
 	    WriteAll(fd, &channels, 2) != 0 ||
 	    WriteAll(fd, &bits, 2) != 0) {
 		close(fd);
-		return -1;
+		return -2;
 	}
 	return fd;
 }
@@ -96,9 +102,23 @@ static void Pace(const struct timespec* start, unsigned long frames, unsigned in
 	}
 }
 
+/* Sends one period. If the bridge stalls, the rest of this clip is consumed
+ * silently so speech neither hangs nor leaks onto the internal speaker. */
+static void SendBluetooth(int* out, const unsigned char* buf, size_t len,
+                          struct timespec* start, unsigned long* frames) {
+	if (*out >= 0 && WriteAll(*out, buf, len) != 0) {
+		close(*out);
+		*out = -1;
+		clock_gettime(CLOCK_MONOTONIC, start);
+		*frames = 0;
+	}
+	*frames += 1024;
+	Pace(start, *frames, 16000);
+}
+
 static int PlayBluetooth(int in_fd) {
 	int out = OpenBluetooth();
-	if (out < 0)
+	if (out == -1)
 		return -1;
 	unsigned char buf[2048];
 	unsigned int fill = 0;
@@ -107,42 +127,36 @@ static int PlayBluetooth(int in_fd) {
 	clock_gettime(CLOCK_MONOTONIC, &start);
 	for (;;) {
 		if (!RouteOn()) {
-			close(out);
+			if (out >= 0)
+				close(out);
 			return -1;
 		}
 		ssize_t n = read(in_fd, buf + fill, sizeof(buf) - fill);
 		if (n < 0) {
 			if (errno == EINTR)
 				continue;
-			close(out);
+			if (out >= 0)
+				close(out);
 			return -1;
 		}
 		if (n == 0) {
 			if (fill) {
 				memset(buf + fill, 0, sizeof(buf) - fill);
-				if (WriteAll(out, buf, sizeof(buf)) != 0) {
-					close(out);
-					return -1;
-				}
-				frames += 1024;
-				Pace(&start, frames, 16000);
+				SendBluetooth(&out, buf, sizeof(buf), &start, &frames);
 			}
 			break;
 		}
 		fill += (unsigned int)n;
 		if (fill < sizeof(buf))
 			continue;
-		if (WriteAll(out, buf, sizeof(buf)) != 0) {
-			close(out);
-			return -1;
-		}
-		frames += 1024;
-		Pace(&start, frames, 16000);
+		SendBluetooth(&out, buf, sizeof(buf), &start, &frames);
 		fill = 0;
 	}
 	/* Mixer keeps about 80ms queued after the last write. */
-	usleep(120000);
-	close(out);
+	if (out >= 0) {
+		usleep(120000);
+		close(out);
+	}
 	return 0;
 }
 

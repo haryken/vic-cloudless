@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
@@ -95,7 +96,9 @@ static int WriteAll(int fd, const void* buf, size_t len) {
 	const unsigned char* in = (const unsigned char*)buf;
 	size_t sent = 0;
 	while (sent < len) {
-		ssize_t n = write(fd, in + sent, len - sent);
+		ssize_t n = send(fd, in + sent, len - sent, MSG_NOSIGNAL);
+		if (n < 0 && errno == EINTR)
+			continue;
 		if (n <= 0)
 			return -1;
 		sent += (size_t)n;
@@ -136,10 +139,14 @@ static int PlayBluetooth(const char* path, unsigned int rate, unsigned int chann
 	memset(&addr, 0, sizeof(addr));
 	addr.sun_family = AF_UNIX;
 	strncpy(addr.sun_path, kPcmPath, sizeof(addr.sun_path) - 1);
+	/* Give up instead of hanging the song if the bridge stops reading. */
+	struct timeval timeout = {3, 0};
+	setsockopt(out, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 	if (connect(out, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+		int stalled = errno == EAGAIN || errno == EWOULDBLOCK;
 		close(out);
 		fclose(in);
-		return -2;
+		return stalled ? -1 : -2;
 	}
 	int sndbuf = 8192;
 	setsockopt(out, SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof(sndbuf));
@@ -153,7 +160,7 @@ static int PlayBluetooth(const char* path, unsigned int rate, unsigned int chann
 	    WriteAll(out, &bits, 2) != 0) {
 		close(out);
 		fclose(in);
-		return -2;
+		return -1;
 	}
 	unsigned char buf[2048];
 	unsigned long frames = 0;
